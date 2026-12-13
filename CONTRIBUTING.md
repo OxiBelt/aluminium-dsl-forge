@@ -48,7 +48,7 @@ be committed.
 5. Run the relevant checks and mention any checks that could not be run.
 6. Verify that generated test data and temporary files are cleaned up.
 
-Rust development and release checks use Rust `1.99.1`, which is also the
+Rust development and release checks use Rust `1.100.1`, which is also the
 minimum supported Rust version. When changing Rust code, prefer workspace-level
 commands from the repository root:
 
@@ -75,9 +75,9 @@ affected targets. Generated corpora, artifacts, and coverage output are not
 source contributions. Promote only minimized, reviewed reproducers through the
 explicit registry in `tests/rust/fuzz_regressions.rs`.
 
-Versioning and release automation use Node.js `26.13.0` and the exact pnpm
-version recorded in `package.json` (`12.18.0`). Install pnpm directly, for
-example with `npm install --global pnpm@12.18.0`, and ensure `pnpm --version`
+Versioning and release automation use Node.js `26.15.0` and the exact pnpm
+version recorded in `package.json` (`12.29.0`). Install pnpm directly, for
+example with `npm install --global pnpm@12.29.0`, and ensure `pnpm --version`
 reports that version. The current Corepack bootstrap is incompatible with
 pnpm 12's native executable; CI uses the pinned `pnpm/setup` action.
 Dependency refreshes retain pnpm's 24-hour minimum release age and upstream

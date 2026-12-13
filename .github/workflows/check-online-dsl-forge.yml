@@ -25,13 +25,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
 
       - name: Install Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26.13.0"
+          node-version: "26.15.0"
           package-manager-cache: false
 
       - name: Install pnpm
-        uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           install: false
           cache: false
@@ -65,7 +65,7 @@ jobs:
         run: tests/scripts/check-rust-module-size.sh
 
   test:
-    name: Test with rust-1.99.1
+    name: Test with rust-1.100.1
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -76,9 +76,9 @@ jobs:
 
       - name: Install Rust toolchain
         run: |
-          rustup toolchain install 1.99.1 --profile minimal
-          rustup default 1.99.1
-          rustup component add rustfmt clippy --toolchain 1.99.1
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup default 1.100.1
+          rustup component add rustfmt clippy --toolchain 1.100.1
 
       - name: Cargo fmt
         run: cargo fmt --check
@@ -103,9 +103,9 @@ jobs:
       matrix:
         fuzz_profile:
           - name: stable
-            toolchain: 1.99.1
+            toolchain: 1.100.1
           - name: asan
-            toolchain: nightly-2026-11-10
+            toolchain: nightly-2026-12-12
         fuzz_target:
           - dsl_expression
           - expression_pipeline
@@ -161,13 +161,13 @@ jobs:
 
       - name: Install Rust toolchain
         run: |
-          rustup toolchain install 1.99.1 --profile minimal
-          rustup default 1.99.1
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup default 1.100.1
 
       - name: Install Rust advisory tools
         run: |
           cargo install cargo-audit --version 0.23.0 --locked
-          cargo install cargo-deny --version 0.20.2 --locked
+          cargo install cargo-deny --version 0.22.3 --locked
 
       - name: Cargo audit
         run: cargo audit
