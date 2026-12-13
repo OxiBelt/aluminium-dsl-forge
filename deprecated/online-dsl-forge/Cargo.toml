@@ -1,0 +1,23 @@
+# The former name of `aluminium-dsl-forge`. This crate only re-exports
+# `aluminium-dsl-forge`, so that the old name on crates.io points to the new
+# one. `publish-crate.yml` uploads it once, after the `aluminium-dsl-forge`
+# release whose version equals this crate's version.
+[package]
+name = "online-dsl-forge"
+version = "0.4.0"
+edition = "2024"
+rust-version = "1.100.1"
+license = "Apache-2.0"
+description = "Deprecated: renamed to `aluminium-dsl-forge`. This crate only re-exports `aluminium-dsl-forge`."
+repository = "https://github.com/OxiBelt/aluminium-dsl-forge"
+readme = "README.md"
+include = ["/src/**", "/README.md", "/LICENSE"]
+
+[badges]
+maintenance = { status = "deprecated" }
+
+# The crate is a workspace of its own.
+[workspace]
+
+[dependencies]
+aluminium-dsl-forge = "0.4.0"

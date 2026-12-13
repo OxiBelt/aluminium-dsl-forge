@@ -27,6 +27,12 @@ export const MetadataPaths: readonly string[] = [ManifestPath, LockfilePath]
 export const PackageCheckVersion = '0.0.0'
 // Commits without this file predate the contract and keep the former `0.0.0`.
 export const ContractPath = 'devops/sources/release_contract.ts'
+// The former name of the crate: a re-export crate with a fixed version, which
+// the release of the same version publishes once.
+export const DeprecatedCrateName = 'online-dsl-forge'
+export const DeprecatedCratePath = 'deprecated/online-dsl-forge'
+export const DeprecatedManifestPath = `${DeprecatedCratePath}/Cargo.toml`
+const CratesIoSource = 'registry+https://github.com/rust-lang/crates.io-index'
 
 const CanonicalOrigins = new Set([
   `https://github.com/${CanonicalRepository}`,
@@ -123,16 +129,27 @@ function singleValue(section: TomlSection, key: string, label: string): string {
   return values[0]
 }
 
-export function parseManifestPackage(content: string): ManifestPackage {
-  const packages = tomlSections(content).filter(section => section.header === '[package]')
+function singleSection(sections: TomlSection[], header: string): TomlSection {
+  const matches = sections.filter(section => section.header === header)
 
-  if (packages.length !== 1) {
-    throw new Error('manifest must contain exactly one [package] table')
+  if (matches.length !== 1) {
+    throw new Error(`manifest must contain exactly one ${header} table`)
   }
 
-  const section = packages[0]
-  const name = basicString(singleValue(section, 'name', '[package]'), '[package] name')
-  const version = basicString(singleValue(section, 'version', '[package]'), '[package] version')
+  return matches[0]
+}
+
+export function packageIdentity(content: string): { name: string, version: string } {
+  const section = singleSection(tomlSections(content), '[package]')
+  return {
+    name: basicString(singleValue(section, 'name', '[package]'), '[package] name'),
+    version: basicString(singleValue(section, 'version', '[package]'), '[package] version')
+  }
+}
+
+export function parseManifestPackage(content: string): ManifestPackage {
+  const section = singleSection(tomlSections(content), '[package]')
+  const { name, version } = packageIdentity(content)
   const publishValue = singleValue(section, 'publish', '[package]')
   let publish: PublishSetting
 
@@ -145,6 +162,26 @@ export function parseManifestPackage(content: string): ManifestPackage {
   }
 
   return { name, version, publish }
+}
+
+// The versions and sources of every lockfile package with this name.
+export function lockedPackages(content: string, name: string): Array<{ version: string, source: string | undefined }> {
+  return tomlSections(content)
+    .filter(section => {
+      const names = keyValues(section, 'name')
+      return section.header === '[[package]]' && names.length === 1 && names[0] === `"${name}"`
+    })
+    .map(section => {
+      const sources = keyValues(section, 'source')
+      if (sources.length > 1) {
+        throw new Error(`lockfile ${name} sets source more than once`)
+      }
+
+      return {
+        version: basicString(singleValue(section, 'version', `lockfile ${name}`), `lockfile ${name} version`),
+        source: sources.length === 0 ? undefined : basicString(sources[0], `lockfile ${name} source`)
+      }
+    })
 }
 
 export function lockedPackageVersion(content: string, name: string): string {
@@ -499,6 +536,114 @@ export function verifyArchive(archive: string, stage: string, version: string): 
   return Crypto.createHash('sha256').update(Fs.readFileSync(archive)).digest('hex')
 }
 
+// Checks the re-export crate under the former name and returns its version.
+// Its manifest keeps a fixed shape: the deprecation notice, the deprecated
+// maintenance badge, a workspace of its own, and one dependency on the
+// release of the same version.
+export function parseDeprecatedManifest(content: string): string {
+  const sections = tomlSections(content)
+  const allowed = new Set(['', '[package]', '[badges]', '[workspace]', '[dependencies]'])
+  const unexpected = sections.find(section => !allowed.has(section.header))
+
+  if (unexpected !== undefined) {
+    throw new Error(`${DeprecatedManifestPath}: unexpected ${unexpected.header} table`)
+  }
+
+  const { name, version } = packageIdentity(content)
+  const packageSection = singleSection(sections, '[package]')
+  const description = basicString(singleValue(packageSection, 'description', '[package]'), '[package] description')
+  const badges = singleSection(sections, '[badges]')
+  const dependencies = singleSection(sections, '[dependencies]').lines
+    .filter(line => line.trim() !== '' && !line.trim().startsWith('#'))
+  singleSection(sections, '[workspace]')
+
+  if (name !== DeprecatedCrateName || !isReleaseVersion(version)) {
+    throw new Error(`${DeprecatedManifestPath}: expected package ${DeprecatedCrateName} with a release version`)
+  }
+
+  if (!description.startsWith(`Deprecated: renamed to \`${CrateName}\`.`)) {
+    throw new Error(`${DeprecatedManifestPath}: the description must start with the deprecation notice`)
+  }
+
+  if (keyValues(packageSection, 'publish').length !== 0) {
+    throw new Error(`${DeprecatedManifestPath}: must not restrict publish`)
+  }
+
+  if (singleValue(badges, 'maintenance', '[badges]') !== '{ status = "deprecated" }') {
+    throw new Error(`${DeprecatedManifestPath}: the maintenance badge must be deprecated`)
+  }
+
+  if (dependencies.length !== 1 || dependencies[0] !== `${CrateName} = "${version}"`) {
+    throw new Error(`${DeprecatedManifestPath}: must depend only on ${CrateName} = "${version}"`)
+  }
+
+  return version
+}
+
+export function readDeprecatedVersion(root: string): string {
+  return parseDeprecatedManifest(Fs.readFileSync(Path.join(root, DeprecatedManifestPath), 'utf8'))
+}
+
+export function verifyDeprecatedArchive(archive: string, root: string, version: string): string {
+  if (Fs.statSync(archive).size > MaxArchiveBytes) {
+    throw new Error('crate archive exceeds the crates.io size limit')
+  }
+
+  const prefix = `${DeprecatedCrateName}-${version}/`
+  const members = output('tar', ['--list', '--gzip', '--file', archive], Path.dirname(archive)).split('\n').filter(path => path !== '')
+  const expected = ['.cargo_vcs_info.json', 'Cargo.lock', 'Cargo.toml', 'Cargo.toml.orig', 'LICENSE', 'README.md', 'src/lib.rs']
+
+  if (members.map(path => path.slice(prefix.length)).sort().join('\n') !== expected.join('\n') || members.some(path => !path.startsWith(prefix))) {
+    throw new Error('deprecated crate archive does not contain exactly the expected files')
+  }
+
+  const manifest = packageIdentity(archiveMember(archive, `${prefix}Cargo.toml`))
+  if (manifest.name !== DeprecatedCrateName || manifest.version !== version) {
+    throw new Error('deprecated crate archive manifest does not identify the release')
+  }
+
+  if (parseDeprecatedManifest(archiveMember(archive, `${prefix}Cargo.toml.orig`)) !== version) {
+    throw new Error('deprecated crate archive contains another manifest')
+  }
+
+  const dependency = lockedPackages(archiveMember(archive, `${prefix}Cargo.lock`), CrateName)
+  if (dependency.length !== 1 || dependency[0].version !== version || dependency[0].source !== CratesIoSource) {
+    throw new Error(`deprecated crate archive must lock ${CrateName} ${version} from crates.io`)
+  }
+
+  const vcs: unknown = JSON.parse(archiveMember(archive, `${prefix}.cargo_vcs_info.json`))
+  if (JSON.stringify(vcs) !== JSON.stringify({ git: { sha1: git(root, 'rev-parse', 'HEAD') }, path_in_vcs: DeprecatedCratePath })) {
+    throw new Error('deprecated crate archive provenance does not identify the clean release checkout')
+  }
+
+  return Crypto.createHash('sha256').update(Fs.readFileSync(archive)).digest('hex')
+}
+
+// Packages the re-export crate from the clean tag checkout. `aluminium-dsl-forge`
+// of the same version must already be in the crates.io index. Packaging
+// resolves and writes the crate's ignored `Cargo.lock`, which a following
+// `cargo publish --locked` reuses, and runs no build script.
+export function stageDeprecated(root: string, target: string, version: string): string {
+  if (readDeprecatedVersion(root) !== version) {
+    throw new Error(`${DeprecatedCrateName} is not versioned ${version}`)
+  }
+
+  if (isInside(target, root) || Fs.existsSync(Path.join(root, DeprecatedCratePath, 'Cargo.lock'))) {
+    throw new Error('use a clean checkout and an external target directory')
+  }
+
+  run('cargo', [
+    'package', '--manifest-path', Path.join(root, DeprecatedManifestPath), '--no-verify',
+    '--registry', 'crates-io', '--target-dir', target
+  ], root)
+
+  if (git(root, 'status', '--porcelain') !== '') {
+    throw new Error('packaging changed the release checkout')
+  }
+
+  return verifyDeprecatedArchive(Path.join(target, 'package', `${DeprecatedCrateName}-${version}.crate`), root, version)
+}
+
 export function formatError(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
@@ -507,7 +652,9 @@ const usage = `usage:
   release_contract.ts check-dev REVISION [--base REVISION]
   release_contract.ts stage VERSION REVISION --stage-dir DIR --target-dir DIR
     --notes-output FILE --digest-output FILE [--no-verify] [--local]
-  release_contract.ts package-check --stage-dir DIR --target-dir DIR --digest-output FILE`
+  release_contract.ts package-check --stage-dir DIR --target-dir DIR --digest-output FILE
+  release_contract.ts deprecated-check [VERSION]
+  release_contract.ts stage-deprecated VERSION REVISION --target-dir DIR --digest-output FILE [--local]`
 
 function requiredPath(value: string | boolean | undefined, option: string): string {
   if (typeof value !== 'string' || value === '') {
@@ -573,6 +720,33 @@ export function main(argv: string[]): number {
       packageCrate(stage, target, true)
       checkStage(stage)
       const digest = verifyArchive(Path.join(target, 'package', `${CrateName}-${PackageCheckVersion}.crate`), stage, PackageCheckVersion)
+      Fs.writeFileSync(digestOutput, `${digest}\n`)
+      console.log(digest)
+      return 0
+    }
+
+    if (command === 'deprecated-check' && rest.length <= 1) {
+      const deprecated = readDeprecatedVersion(RepositoryRoot)
+
+      if (rest.length === 0) {
+        console.log(`${DeprecatedCrateName} ${deprecated}`)
+        return 0
+      }
+
+      if (!isReleaseVersion(rest[0])) {
+        throw new Error(`unsupported release version: ${rest[0]}`)
+      }
+
+      console.log(`deprecated=${String(rest[0] === deprecated)}`)
+      return 0
+    }
+
+    if (command === 'stage-deprecated' && rest.length === 2) {
+      const [version, revision] = rest
+      const target = requiredPath(values['target-dir'], '--target-dir')
+      const digestOutput = requiredPath(values['digest-output'], '--digest-output')
+      validateRelease(RepositoryRoot, version, revision, values.local === true)
+      const digest = stageDeprecated(RepositoryRoot, target, version)
       Fs.writeFileSync(digestOutput, `${digest}\n`)
       console.log(digest)
       return 0
