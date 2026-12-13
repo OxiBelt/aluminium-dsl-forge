@@ -7,9 +7,6 @@ import test from 'node:test'
 import {
   ContractPath,
   CrateName,
-  DeprecatedCrateName,
-  DeprecatedCratePath,
-  DeprecatedManifestPath,
   DevelopmentVersion,
   RepositoryRoot,
   checkDev,
@@ -19,14 +16,12 @@ import {
   isPrerelease,
   isReleaseVersion,
   lockedPackageVersion,
-  parseDeprecatedManifest,
   parseManifestPackage,
   releaseSection,
   stageLockfile,
   stageManifest,
   validateRelease,
-  verifyArchive,
-  verifyDeprecatedArchive
+  verifyArchive
 } from '../sources/release_contract.js'
 
 function manifest(version = DevelopmentVersion, publish = 'false'): string {
@@ -288,95 +283,4 @@ test('stages a disposable worktree and verifies its archive', t => {
   checkStage(stage)
   Fs.writeFileSync(Path.join(stage, 'untracked'), '')
   Assert.throws(() => checkStage(stage), /unexpected changes/)
-})
-
-test('checks the deprecated re-export crate manifest', () => {
-  const committed = Fs.readFileSync(Path.join(RepositoryRoot, DeprecatedManifestPath), 'utf8')
-  const version = parseDeprecatedManifest(committed)
-  Assert.equal(isReleaseVersion(version), true)
-
-  const mutations: Array<[string, string, RegExp]> = [
-    [`name = "${DeprecatedCrateName}"`, 'name = "other"', /expected package online-dsl-forge/],
-    [`version = "${version}"`, 'version = "0.0.0-dev"', /release version/],
-    ['description = "Deprecated: renamed', 'description = "Renamed', /deprecation notice/],
-    ['maintenance = { status = "deprecated" }', 'maintenance = { status = "passively-maintained" }', /maintenance badge/],
-    [`${CrateName} = "${version}"`, `${CrateName} = "9.9.9"`, /must depend only/],
-    ['[workspace]\n', '', /exactly one \[workspace\]/],
-    ['[badges]', '[features]\ndefault = []\n\n[badges]', /unexpected \[features\]/],
-    ['readme = "README.md"', 'readme = "README.md"\npublish = false', /must not restrict publish/]
-  ]
-
-  for (const [from, to, error] of mutations) {
-    Assert.ok(committed.includes(from), from)
-    Assert.throws(() => parseDeprecatedManifest(committed.replace(from, to)), error)
-  }
-
-  Assert.throws(
-    () => parseDeprecatedManifest(committed.replace(`${CrateName} = "${version}"`, `${CrateName} = "${version}"\nserde = "1"`)),
-    /must depend only/
-  )
-})
-
-test('verifies the deprecated crate archive against the release checkout', t => {
-  const root = createRepository(t)
-  const crate = Path.join(root, DeprecatedCratePath)
-  Fs.mkdirSync(crate, { recursive: true })
-  const manifest = Fs.readFileSync(Path.join(RepositoryRoot, DeprecatedManifestPath), 'utf8')
-  const version = parseDeprecatedManifest(manifest)
-  Fs.writeFileSync(Path.join(crate, 'Cargo.toml'), manifest)
-  commit(root, 'deprecated crate')
-
-  const packageDirectory = Path.join(temporaryDirectory(t, 'deprecated'), 'package')
-  const contents = Path.join(packageDirectory, `${DeprecatedCrateName}-${version}`)
-  Fs.mkdirSync(Path.join(contents, 'src'), { recursive: true })
-  const lock = (source: string): string => [
-    'version = 4',
-    '',
-    '[[package]]',
-    `name = "${CrateName}"`,
-    `version = "${version}"`,
-    source,
-    '',
-    '[[package]]',
-    `name = "${DeprecatedCrateName}"`,
-    `version = "${version}"`,
-    ''
-  ].join('\n')
-  const files: Record<string, string> = {
-    'Cargo.toml': `[package]\nname = "${DeprecatedCrateName}"\nversion = "${version}"\n`,
-    'Cargo.toml.orig': manifest,
-    'Cargo.lock': lock('source = "registry+https://github.com/rust-lang/crates.io-index"'),
-    'LICENSE': '',
-    'README.md': '',
-    'src/lib.rs': '',
-    '.cargo_vcs_info.json': JSON.stringify({ git: { sha1: git(root, 'rev-parse', 'HEAD') }, path_in_vcs: DeprecatedCratePath })
-  }
-  const archive = Path.join(packageDirectory, `${DeprecatedCrateName}-${version}.crate`)
-  const pack = (overrides: Record<string, string>): void => {
-    for (const [path, content] of Object.entries({ ...files, ...overrides })) {
-      Fs.writeFileSync(Path.join(contents, path), content)
-    }
-    tarFiles([...Object.keys(files), ...extra])
-  }
-  // Like Cargo, list files only, without directory entries.
-  const tarFiles = (paths: string[]): void => {
-    ChildProcess.execFileSync('tar', [
-      '--create', '--gzip', '--file', archive, ...paths.map(path => `${DeprecatedCrateName}-${version}/${path}`)
-    ], { cwd: packageDirectory })
-  }
-  const extra: string[] = []
-
-  pack({})
-  Assert.match(verifyDeprecatedArchive(archive, root, version), /^[0-9a-f]{64}$/)
-
-  pack({ 'Cargo.lock': lock('') })
-  Assert.throws(() => verifyDeprecatedArchive(archive, root, version), /from crates.io/)
-
-  pack({ '.cargo_vcs_info.json': JSON.stringify({ git: { sha1: git(root, 'rev-parse', 'HEAD'), dirty: true }, path_in_vcs: DeprecatedCratePath }) })
-  Assert.throws(() => verifyDeprecatedArchive(archive, root, version), /clean release checkout/)
-
-  Fs.writeFileSync(Path.join(contents, 'build.rs'), '')
-  extra.push('build.rs')
-  pack({})
-  Assert.throws(() => verifyDeprecatedArchive(archive, root, version), /exactly the expected files/)
 })

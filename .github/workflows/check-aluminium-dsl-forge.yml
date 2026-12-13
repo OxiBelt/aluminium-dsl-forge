@@ -70,9 +70,6 @@ jobs:
             node devops/sources/release_contract.ts check-dev "$GITHUB_SHA"
           fi
 
-      - name: Deprecated crate manifest
-        run: node devops/sources/release_contract.ts deprecated-check
-
   release-package:
     name: Release package check
     runs-on: ubuntu-latest

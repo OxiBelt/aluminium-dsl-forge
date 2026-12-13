@@ -35,9 +35,6 @@ input instead of reverse-proxy traffic.
   - Test and source-layout check scripts.
 - `docs/`
   - Technical specification, syntax reference, and behavior documentation.
-- `deprecated/online-dsl-forge/`
-  - A crate of its own under the former name, which only re-exports
-    `aluminium-dsl-forge` and is published once by the release workflow.
 - `devops/`
   - Release contract and crates.io index checks, which import only Node.js
     built-in modules, and their TypeScript tests and lint plugin.
