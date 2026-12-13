@@ -4,7 +4,7 @@ use std::fs::File;
 use std::io::{self, Read};
 use std::process::ExitCode;
 
-use online_dsl_forge::{
+use aluminium_dsl_forge::{
   CompileOptions, EvalLimits, MapRuntime, ParseLimits, RuntimeResourceLimits, compile_expression,
   evaluate_with_resource_limits, format_expression, parse_expression_with_limits,
 };
@@ -173,10 +173,10 @@ fn check_input_bytes(value: &str, max_bytes: usize, label: &str) -> Result<(), S
 
 fn usage() -> String {
   "usage:
-  online-dsl-forgectl check EXPR
-  online-dsl-forgectl ast EXPR
-  online-dsl-forgectl fmt EXPR
-  online-dsl-forgectl eval EXPR --bindings JSON
-  online-dsl-forgectl eval EXPR --bindings-file PATH"
+  aluminium-dsl-forgectl check EXPR
+  aluminium-dsl-forgectl ast EXPR
+  aluminium-dsl-forgectl fmt EXPR
+  aluminium-dsl-forgectl eval EXPR --bindings JSON
+  aluminium-dsl-forgectl eval EXPR --bindings-file PATH"
     .to_string()
 }

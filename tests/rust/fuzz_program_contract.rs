@@ -368,7 +368,7 @@ fn fuzz_workflows_cover_every_target_and_profile_with_pinned_actions() {
     .map(|target| (*target).to_string())
     .collect::<Vec<_>>();
 
-  let checks = parse_workflow_yaml(".github/workflows/check-online-dsl-forge.yml");
+  let checks = parse_workflow_yaml(".github/workflows/check-aluminium-dsl-forge.yml");
   let smoke = &checks["jobs"]["fuzz-smoke"];
   assert_eq!(smoke["runs-on"].as_str(), Some("ubuntu-latest"));
   assert_eq!(smoke["timeout-minutes"].as_u64(), Some(30));
@@ -399,7 +399,7 @@ fn fuzz_workflows_cover_every_target_and_profile_with_pinned_actions() {
     Some("tests/scripts/run-fuzz-target.sh smoke ${{ matrix.fuzz_target }}")
   );
   assert_eq!(
-    smoke_run["env"]["ONLINE_DSL_FORGE_FUZZ_PROFILE"].as_str(),
+    smoke_run["env"]["ALUMINIUM_DSL_FORGE_FUZZ_PROFILE"].as_str(),
     Some("${{ matrix.fuzz_profile.name }}")
   );
   let smoke_upload = workflow_step(smoke_steps, "Upload fuzz failure evidence");
@@ -450,7 +450,7 @@ fn fuzz_workflows_cover_every_target_and_profile_with_pinned_actions() {
   );
   assert_eq!(
     restore["with"]["path"].as_str(),
-    Some("${{ runner.temp }}/online-dsl-forge-fuzz-corpus/${{ matrix.fuzz_target }}")
+    Some("${{ runner.temp }}/aluminium-dsl-forge-fuzz-corpus/${{ matrix.fuzz_target }}")
   );
   assert_eq!(
     save["if"].as_str(),

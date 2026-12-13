@@ -5,7 +5,7 @@ import * as Path from 'node:path'
 import test from 'node:test'
 import { cleanVersionFromTagRef, runVersioning } from '../sources/versioning.js'
 
-const PackageName = 'online-dsl-forge'
+const PackageName = 'aluminium-dsl-forge'
 
 type Workspace = {
   root: string
@@ -14,7 +14,7 @@ type Workspace = {
 }
 
 function createWorkspace(manifestVersion = '0.0.0', lockVersion = '0.0.0'): Workspace {
-  const root = Fs.mkdtempSync(Path.join(Os.tmpdir(), 'online-dsl-forge-versioning-'))
+  const root = Fs.mkdtempSync(Path.join(Os.tmpdir(), 'aluminium-dsl-forge-versioning-'))
   const sourceDir = Path.join(root, 'source')
   Fs.mkdirSync(sourceDir)
 
@@ -30,7 +30,7 @@ edition = "2024"
 rust-version = "1.98"
 license = "Apache-2.0"
 description = "A bounded parser and runtime for in-memory DSL expressions."
-repository = "https://github.com/OxiBelt/online-dsl-forge"
+repository = "https://github.com/OxiBelt/aluminium-dsl-forge"
 publish = false
 
 [dependencies]
@@ -123,7 +123,7 @@ test('check mode rejects committed non-placeholder lockfile version', t => {
       packageName: PackageName,
       releasePublish: false
     }),
-    /Cargo\.lock online-dsl-forge version must be 0\.0\.0/
+    /Cargo\.lock aluminium-dsl-forge version must be 0\.0\.0/
   )
 })
 

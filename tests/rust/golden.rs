@@ -1,5 +1,5 @@
-use online_dsl_forge::sema::RegexLiteral;
-use online_dsl_forge::{
+use aluminium_dsl_forge::sema::RegexLiteral;
+use aluminium_dsl_forge::{
   Analyzer, BodyAccess, CompileOptions, EvalLimits, MapRuntime, RulepackException,
   RulepackModeOverride, RulepackOverride, RulepackRenderOptions, RuntimeSchema, SecurityProfile,
   VerifiedExprKindRef, VerifiedExpression, compile_expression, evaluate, format_expression,
@@ -491,9 +491,11 @@ fn sema_profile(value: &str) -> SecurityProfile {
     "waf_request" => SecurityProfile::waf_request(),
     "waf_response" => SecurityProfile::waf_response(),
     "waf_stream" => SecurityProfile::waf_stream(),
-    "mitigation_request" => SecurityProfile::mitigation_field(online_dsl_forge::Phase::Request),
-    "mitigation_response" => SecurityProfile::mitigation_field(online_dsl_forge::Phase::Response),
-    "mitigation_stream" => SecurityProfile::mitigation_field(online_dsl_forge::Phase::Stream),
+    "mitigation_request" => SecurityProfile::mitigation_field(aluminium_dsl_forge::Phase::Request),
+    "mitigation_response" => {
+      SecurityProfile::mitigation_field(aluminium_dsl_forge::Phase::Response)
+    }
+    "mitigation_stream" => SecurityProfile::mitigation_field(aluminium_dsl_forge::Phase::Stream),
     other => panic!("unknown sema profile {other}"),
   }
 }
@@ -507,7 +509,7 @@ fn body_access(value: &str) -> BodyAccess {
   }
 }
 
-fn body_need_summary(value: online_dsl_forge::BodyNeedSummary) -> JsonValue {
+fn body_need_summary(value: aluminium_dsl_forge::BodyNeedSummary) -> JsonValue {
   json!({
     "request": body_access_name(value.request),
     "response": body_access_name(value.response),

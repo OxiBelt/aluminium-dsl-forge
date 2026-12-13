@@ -1,5 +1,5 @@
 {
-  "name": "online-dsl-forge",
+  "name": "aluminium-dsl-forge",
   "private": true,
   "type": "module",
   "version": "0.0.0",
@@ -8,8 +8,8 @@
     "lint": "oxlint \"devops/**/*.ts\" devops/oxlint-plugin.mjs",
     "test": "node --import tsx --test devops/tests/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "versioning:check": "node --import tsx devops/sources/versioning.ts --workspace-path . --manifest-path source/Cargo.toml --package-name online-dsl-forge --lockfile-path Cargo.lock",
-    "versioning:release": "node --import tsx devops/sources/versioning.ts --workspace-path . --manifest-path source/Cargo.toml --package-name online-dsl-forge --lockfile-path Cargo.lock --ref \"$ONLINE_DSL_FORGE_RELEASE_REF\" --release-publish"
+    "versioning:check": "node --import tsx devops/sources/versioning.ts --workspace-path . --manifest-path source/Cargo.toml --package-name aluminium-dsl-forge --lockfile-path Cargo.lock",
+    "versioning:release": "node --import tsx devops/sources/versioning.ts --workspace-path . --manifest-path source/Cargo.toml --package-name aluminium-dsl-forge --lockfile-path Cargo.lock --ref \"$ALUMINIUM_DSL_FORGE_RELEASE_REF\" --release-publish"
   },
   "dependencies": {
     "@typescriptprime/parsing": "^2.0.2",

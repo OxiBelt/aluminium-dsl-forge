@@ -11,7 +11,7 @@ const oxlint = Path.join(repositoryRoot, 'node_modules', '.bin', 'oxlint')
 const plugin = Path.join(repositoryRoot, 'devops', 'oxlint-plugin.mjs')
 
 function lintFixture(source: string, rules: Record<string, 'error'>, fix = false) {
-  const directory = mkdtempSync(Path.join(Os.tmpdir(), 'online-dsl-forge-oxlint-plugin-'))
+  const directory = mkdtempSync(Path.join(Os.tmpdir(), 'aluminium-dsl-forge-oxlint-plugin-'))
   const sourcePath = Path.join(directory, 'fixture.ts')
   const configPath = Path.join(directory, '.oxlintrc.json')
   writeFileSync(sourcePath, source)
@@ -42,14 +42,14 @@ class Example {
   value() {}
 }
 void second
-`, { 'online-dsl-forge/no-semicolons': 'error' })
+`, { 'aluminium-dsl-forge/no-semicolons': 'error' })
   Assert.equal(valid.status, 0, valid.output)
 
   const invalid = lintFixture('const value = 1;\nvoid value\n', {
-    'online-dsl-forge/no-semicolons': 'error'
+    'aluminium-dsl-forge/no-semicolons': 'error'
   })
   Assert.equal(invalid.status, 1, invalid.output)
-  Assert.match(invalid.output, /online-dsl-forge\(no-semicolons\)/)
+  Assert.match(invalid.output, /aluminium-dsl-forge\(no-semicolons\)/)
 })
 
 test('single-quotes rejects double quotes and simple templates', () => {
@@ -59,17 +59,17 @@ const interpolated = \`value: \${name}\`
 const tagged = String.raw\`value\`
 void interpolated
 void tagged
-`, { 'online-dsl-forge/single-quotes': 'error' })
+`, { 'aluminium-dsl-forge/single-quotes': 'error' })
   Assert.equal(valid.status, 0, valid.output)
 
   const doubleQuoted = lintFixture('"use strict"\nconst value = "can\\\'t"\nvoid value\n', {
-    'online-dsl-forge/single-quotes': 'error'
+    'aluminium-dsl-forge/single-quotes': 'error'
   })
   Assert.equal(doubleQuoted.status, 1, doubleQuoted.output)
-  Assert.match(doubleQuoted.output, /online-dsl-forge\(single-quotes\)/)
+  Assert.match(doubleQuoted.output, /aluminium-dsl-forge\(single-quotes\)/)
 
   const simpleTemplate = lintFixture('const value = `value`\nvoid value\n', {
-    'online-dsl-forge/single-quotes': 'error'
+    'aluminium-dsl-forge/single-quotes': 'error'
   })
   Assert.equal(simpleTemplate.status, 1, simpleTemplate.output)
 })
@@ -77,8 +77,8 @@ void tagged
 test('custom compatibility rules remain diagnostic-only', () => {
   const source = 'const value = "value";\nvoid value\n'
   const result = lintFixture(source, {
-    'online-dsl-forge/no-semicolons': 'error',
-    'online-dsl-forge/single-quotes': 'error'
+    'aluminium-dsl-forge/no-semicolons': 'error',
+    'aluminium-dsl-forge/single-quotes': 'error'
   }, true)
   Assert.equal(result.status, 1, result.output)
   Assert.equal(result.resultSource, source)

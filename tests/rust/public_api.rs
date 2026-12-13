@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use online_dsl_forge::runtime::{
+use aluminium_dsl_forge::runtime::{
   RuntimeContext, RuntimeResourceLimits, evaluate_with_resource_limits,
 };
-use online_dsl_forge::{
+use aluminium_dsl_forge::{
   Analyzer, AstExpression, BinaryOp, CapabilityMeta, CompileOptions, CostModel, DynamicRegistry,
   EvalLimits, ExprKind, ExpressionDialect, ExpressionFunctionMode, MapRuntime, RegexFlavor,
   RuntimePatternSetConfig, RuntimePatternSetLimits, RuntimePatternSets, RuntimeSchema,
@@ -25,7 +25,7 @@ fn public_api_parses_formats_compiles_and_evaluates() {
   let mut variables = BTreeMap::new();
   variables.insert("score".to_string(), Value::Int(9));
   variables.insert("name".to_string(), Value::String("piquark".to_string()));
-  let runtime = MapRuntime::new(variables, online_dsl_forge::default_registry());
+  let runtime = MapRuntime::new(variables, aluminium_dsl_forge::default_registry());
   let compiled = compile_expression(&ast, &runtime.schema(), CompileOptions::default())
     .expect("expression should compile");
   let value = evaluate(&compiled, &runtime, EvalLimits::default()).expect("expression should eval");
@@ -558,7 +558,7 @@ fn runtime_resource_limits_reject_handler_results_before_reuse() {
 
 #[test]
 fn runtime_string_limit_rejects_literals_and_concatenation() {
-  let runtime = MapRuntime::new(BTreeMap::new(), online_dsl_forge::default_registry());
+  let runtime = MapRuntime::new(BTreeMap::new(), aluminium_dsl_forge::default_registry());
   let limits = EvalLimits {
     max_string_bytes: 3,
     ..EvalLimits::default()
@@ -603,7 +603,7 @@ fn runtime_string_limit_rejects_literals_and_concatenation() {
 fn default_ascii_case_methods_preflight_size_and_charge_work() {
   let runtime = MapRuntime::new(
     BTreeMap::from([("value".to_string(), Value::String("Four".to_string()))]),
-    online_dsl_forge::default_registry(),
+    aluminium_dsl_forge::default_registry(),
   );
   let limits = EvalLimits {
     max_string_bytes: 3,
@@ -695,7 +695,7 @@ fn runtime_string_limit_rejects_all_registry_string_results() {
   );
 
   let mut unary_registry = DynamicRegistry::new();
-  unary_registry.register_unary_operator(online_dsl_forge::UnaryOp::Not, |_| {
+  unary_registry.register_unary_operator(aluminium_dsl_forge::UnaryOp::Not, |_| {
     Ok(Value::String("four".to_string()))
   });
   assert_registry_result_rejected(
@@ -785,7 +785,7 @@ fn compile_validation_reports_all_direct_unknowns() {
   let ast = parse_expression("left + right").expect("expression should parse");
   let error = compile_expression(
     &ast,
-    &online_dsl_forge::RuntimeSchema::new(),
+    &aluminium_dsl_forge::RuntimeSchema::new(),
     CompileOptions::default(),
   )
   .expect_err("unknown variables should fail");
@@ -852,7 +852,7 @@ fn runtime_short_circuits_boolean_and() {
     },
   )
   .expect("expression should compile");
-  let runtime = MapRuntime::new(BTreeMap::new(), online_dsl_forge::default_registry());
+  let runtime = MapRuntime::new(BTreeMap::new(), aluminium_dsl_forge::default_registry());
 
   let value = evaluate(&compiled, &runtime, EvalLimits::default()).expect("eval should pass");
 
@@ -912,7 +912,7 @@ fn runtime_rejects_verified_function_metadata_mismatch() {
     .expect("expression should compile");
   let mut variables = BTreeMap::new();
   variables.insert("items".to_string(), Value::Array(Vec::new()));
-  let runtime = MapRuntime::new(variables, online_dsl_forge::default_registry());
+  let runtime = MapRuntime::new(variables, aluminium_dsl_forge::default_registry());
 
   let error = evaluate(&compiled, &runtime, EvalLimits::default())
     .expect_err("registry metadata mismatch should fail closed");
@@ -939,9 +939,9 @@ fn runtime_rejects_verified_operator_metadata_mismatch() {
   let mut registry = DynamicRegistry::new();
   registry.register_binary_operator(BinaryOp::Add, |left, right| match (left, right) {
     (Value::Int(left), Value::Int(right)) => Ok(Value::Int(left + right)),
-    _ => Err(online_dsl_forge::EvalError::new(
+    _ => Err(aluminium_dsl_forge::EvalError::new(
       "test add requires ints",
-      online_dsl_forge::SourceSpan::default(),
+      aluminium_dsl_forge::SourceSpan::default(),
     )),
   });
   let mut variables = BTreeMap::new();
@@ -964,7 +964,7 @@ fn evaluate_verified_accepts_analyzer_output() {
   let ast = parse_expression("name.starts_with(\"pi\")").expect("expression should parse");
   let mut variables = BTreeMap::new();
   variables.insert("name".to_string(), Value::String("piquark".to_string()));
-  let runtime = MapRuntime::new(variables, online_dsl_forge::default_registry());
+  let runtime = MapRuntime::new(variables, aluminium_dsl_forge::default_registry());
   let verified = Analyzer::new(SecurityProfile::generic_safe())
     .analyze(&ast, &runtime.schema())
     .expect("expression should analyze");
@@ -1418,7 +1418,7 @@ fn tagged_float_deserialization_rejects_non_finite_exponents() {
     "unexpected Value error: {value_error}"
   );
 
-  let ast_error = serde_json::from_str::<online_dsl_forge::AstExpression>(
+  let ast_error = serde_json::from_str::<aluminium_dsl_forge::AstExpression>(
     r#"{"kind":{"kind":"float","value":1e400},"span":{"start":0,"end":5}}"#,
   )
   .expect_err("tagged AST float overflow must fail");
@@ -1432,7 +1432,7 @@ fn evaluate_oxirule_path(
   path: &str,
   expression: &str,
   pattern_sets: RuntimePatternSets,
-) -> Result<Value, online_dsl_forge::EvalError> {
+) -> Result<Value, aluminium_dsl_forge::EvalError> {
   let ast = parse_expression(expression).expect("expression should parse");
   let verified = Analyzer::new(SecurityProfile::oxirule_waf_request())
     .with_dialect(ExpressionDialect::OxiRuleV1)
@@ -1460,14 +1460,14 @@ fn regex_registry() -> DynamicRegistry {
       (Value::String(receiver), Value::String(pattern)) => context
         .precompiled_regex_is_match(RegexFlavor::Default, pattern, receiver)
         .map(Value::Bool),
-      (Value::String(_), other) => Err(online_dsl_forge::EvalError::new(
+      (Value::String(_), other) => Err(aluminium_dsl_forge::EvalError::new(
         format!(
           "matches requires string argument, got {}",
           other.type_name()
         ),
         context.span(),
       )),
-      (other, _) => Err(online_dsl_forge::EvalError::new(
+      (other, _) => Err(aluminium_dsl_forge::EvalError::new(
         format!(
           "matches requires string receiver, got {}",
           other.type_name()
@@ -1482,13 +1482,13 @@ fn regex_registry() -> DynamicRegistry {
       .with_regex_arg(1, RegexFlavor::Default),
     |context, receiver, args| {
       let (Value::String(key_pattern), Value::String(value_pattern)) = (&args[0], &args[1]) else {
-        return Err(online_dsl_forge::EvalError::new(
+        return Err(aluminium_dsl_forge::EvalError::new(
           "anyEntryMatches requires string regex arguments",
           context.span(),
         ));
       };
       let Value::Object(values) = receiver else {
-        return Err(online_dsl_forge::EvalError::new(
+        return Err(aluminium_dsl_forge::EvalError::new(
           format!(
             "anyEntryMatches requires object receiver, got {}",
             receiver.type_name()

@@ -1,11 +1,11 @@
 [package]
-name = "online-dsl-forge"
+name = "aluminium-dsl-forge"
 version = "0.0.0"
 edition = "2024"
 rust-version = "1.100.1"
 license = "Apache-2.0"
 description = "A bounded parser and runtime for in-memory DSL expressions."
-repository = "https://github.com/OxiBelt/online-dsl-forge"
+repository = "https://github.com/OxiBelt/aluminium-dsl-forge"
 readme = "README.md"
 publish = false
 
@@ -20,8 +20,8 @@ arbitrary = "1.5.0"
 serde-saphyr = { version = "3.0.0", default-features = false, features = ["deserialize"] }
 
 [[bin]]
-name = "online-dsl-forgectl"
-path = "src/bin/online-dsl-forgectl.rs"
+name = "aluminium-dsl-forgectl"
+path = "src/bin/aluminium-dsl-forgectl.rs"
 
 [[test]]
 name = "public_api"

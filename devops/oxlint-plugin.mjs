@@ -93,7 +93,7 @@ const singleQuotesRule = {
 
 export default {
   meta: {
-    name: 'online-dsl-forge'
+    name: 'aluminium-dsl-forge'
   },
   rules: {
     'no-semicolons': noSemicolonsRule,

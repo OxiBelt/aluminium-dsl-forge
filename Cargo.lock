@@ -12,6 +12,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "aluminium-dsl-forge"
+version = "0.0.0"
+dependencies = [
+ "arbitrary",
+ "regex",
+ "serde",
+ "serde-saphyr",
+ "serde_json",
+ "toml",
+]
+
+[[package]]
+name = "aluminium-dsl-forge-fuzz"
+version = "0.0.0"
+dependencies = [
+ "aluminium-dsl-forge",
+ "arbitrary",
+ "libfuzzer-sys",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "annotate-snippets"
 version = "0.12.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -193,29 +216,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
 dependencies = [
  "autocfg",
-]
-
-[[package]]
-name = "online-dsl-forge"
-version = "0.0.0"
-dependencies = [
- "arbitrary",
- "regex",
- "serde",
- "serde-saphyr",
- "serde_json",
- "toml",
-]
-
-[[package]]
-name = "online-dsl-forge-fuzz"
-version = "0.0.0"
-dependencies = [
- "arbitrary",
- "libfuzzer-sys",
- "online-dsl-forge",
- "serde",
- "serde_json",
 ]
 
 [[package]]

@@ -1,8 +1,8 @@
-use online_dsl_forge::parser::{
+use aluminium_dsl_forge::parser::{
   AstFormatLimits, ParseLimits, UnaryOp, format_expression_with_limits,
   parse_expression_with_limits,
 };
-use online_dsl_forge::{
+use aluminium_dsl_forge::{
   AstExpression, DiagnosticReport, ExprKind, SourceSpan, format_expression, parse_expression,
 };
 use serde_json::json;
@@ -44,7 +44,7 @@ fn parser_api_accepts_only_finite_float_literals() {
 
   let overflow = format!("2{}.0", "0".repeat(308));
   let lex_error =
-    online_dsl_forge::lexer::tokenize(&overflow).expect_err("2e308 should fail lexing");
+    aluminium_dsl_forge::lexer::tokenize(&overflow).expect_err("2e308 should fail lexing");
   assert_eq!(lex_error.len(), 1);
   assert_eq!(lex_error[0].message, "invalid float literal");
   assert_eq!(lex_error[0].span, SourceSpan::new(0, overflow.len()));
@@ -108,7 +108,7 @@ fn parser_api_preserves_unknown_escapes_and_round_trips() {
       assert_eq!(format_expression(&reparsed), formatted);
       assert_eq!(reparsed.kind, ast.kind);
       let json = serde_json::to_string(&ast).unwrap();
-      let restored: online_dsl_forge::AstExpression = serde_json::from_str(&json).unwrap();
+      let restored: aluminium_dsl_forge::AstExpression = serde_json::from_str(&json).unwrap();
       assert_eq!(restored, ast);
     }
   }
@@ -352,7 +352,7 @@ fn parser_limits_bound_collections_diagnostics_and_zero_configuration() {
     );
   }
 
-  let diagnostics = online_dsl_forge::lexer::tokenize_with_limits(
+  let diagnostics = aluminium_dsl_forge::lexer::tokenize_with_limits(
     "@@",
     ParseLimits {
       max_diagnostics: 2,
@@ -361,7 +361,7 @@ fn parser_limits_bound_collections_diagnostics_and_zero_configuration() {
   )
   .expect_err("invalid input should report diagnostics");
   assert_eq!(diagnostics.len(), 2);
-  let diagnostics = online_dsl_forge::lexer::tokenize_with_limits(
+  let diagnostics = aluminium_dsl_forge::lexer::tokenize_with_limits(
     "@@",
     ParseLimits {
       max_diagnostics: 1,
