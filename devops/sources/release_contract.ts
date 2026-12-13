@@ -25,6 +25,8 @@ export const ManifestPath = 'source/Cargo.toml'
 export const LockfilePath = 'Cargo.lock'
 export const MetadataPaths: readonly string[] = [ManifestPath, LockfilePath]
 export const PackageCheckVersion = '0.0.0'
+// Commits without this file predate the contract and keep the former `0.0.0`.
+export const ContractPath = 'devops/sources/release_contract.ts'
 
 const CanonicalOrigins = new Set([
   `https://github.com/${CanonicalRepository}`,
@@ -263,8 +265,20 @@ function isAncestor(root: string, ancestor: string, descendant: string): boolean
   return result.status === 0
 }
 
+function hasPath(root: string, commit: string, path: string): boolean {
+  const result = ChildProcess.spawnSync('git', ['cat-file', '-e', `${commit}:${path}`], { cwd: root, stdio: 'ignore' })
+
+  if (result.error !== undefined) {
+    throw result.error
+  }
+
+  return result.status === 0
+}
+
 // Checks that `revision` and, with `base`, every commit after the merge base
 // of `base` and `revision` keep the development version and `publish = false`.
+// Commits of the range that predate the contract (they lack `ContractPath`)
+// are skipped; `revision` itself must always satisfy it.
 export function checkDev(root: string, revision: string, base?: string): void {
   if (!FullShaPattern.test(revision)) {
     throw new Error('development check requires a full commit SHA')
@@ -279,7 +293,9 @@ export function checkDev(root: string, revision: string, base?: string): void {
     }
 
     const mergeBase = git(root, 'merge-base', `${base}^{commit}`, head)
-    commits.push(...git(root, 'rev-list', `${mergeBase}..${head}`).split('\n').filter(sha => sha !== '' && sha !== head))
+    commits.push(...git(root, 'rev-list', `${mergeBase}..${head}`)
+      .split('\n')
+      .filter(sha => sha !== '' && sha !== head && hasPath(root, sha, ContractPath)))
   }
 
   for (const commit of commits) {

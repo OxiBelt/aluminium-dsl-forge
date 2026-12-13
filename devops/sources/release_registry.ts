@@ -20,6 +20,7 @@ const IndexOrigin = 'https://index.crates.io'
 const MaxIndexBytes = 4 * 1024 * 1024
 const DigestPattern = /^[0-9a-f]{64}$/
 const UserAgent = 'aluminium-dsl-forge-release'
+const VerifyAttempts = 15
 
 export type IndexEntry = {
   name: string
@@ -178,15 +179,27 @@ export async function main(argv: string[]): Promise<number> {
       return 0
     }
 
-    for (let attempt = 0; attempt < 8; attempt++) {
-      const entry = findVersion(await fetchIndex(crate), version)
+    // About 10 minutes in all: the index is served with `max-age=600`. A
+    // failed lookup is retried; a yanked version or another checksum is not.
+    for (let attempt = 0; attempt < VerifyAttempts; attempt++) {
+      if (attempt > 0) {
+        await sleep(Math.min(2 ** attempt, 60) * 1000)
+      }
+
+      let entries: IndexEntry[]
+      try {
+        entries = await fetchIndex(crate)
+      } catch (error) {
+        console.error(`crates.io index lookup failed, retrying: ${error instanceof Error ? error.message : String(error)}`)
+        continue
+      }
+
+      const entry = findVersion(entries, version)
       if (entry !== undefined) {
         needsPublish(entry, digest)
         console.error(`${crate} ${version} is in the crates.io index with checksum ${digest}`)
         return 0
       }
-
-      await sleep(Math.min(2 ** attempt, 30) * 1000)
     }
 
     throw new Error('the published version did not appear in the official crates.io index')

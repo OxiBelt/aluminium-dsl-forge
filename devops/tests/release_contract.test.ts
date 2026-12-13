@@ -5,6 +5,7 @@ import * as Os from 'node:os'
 import * as Path from 'node:path'
 import test from 'node:test'
 import {
+  ContractPath,
   CrateName,
   DevelopmentVersion,
   RepositoryRoot,
@@ -173,6 +174,8 @@ test('stages the committed repository metadata', () => {
 
 test('checks the development version of a commit range', t => {
   const root = createRepository(t)
+  Fs.mkdirSync(Path.join(root, 'devops', 'sources'), { recursive: true })
+  Fs.writeFileSync(Path.join(root, ContractPath), '')
   writeMetadata(root, DevelopmentVersion)
   const base = commit(root, 'base')
   writeMetadata(root, '0.0.0')
@@ -201,6 +204,25 @@ test('checks only the commits after the merge base of a stale base', t => {
 
   Assert.notEqual(fork, staleBase)
   checkDev(root, head, staleBase)
+})
+
+test('skips commits of the range that predate the contract', t => {
+  const root = createRepository(t)
+  writeMetadata(root, DevelopmentVersion)
+  const base = commit(root, 'base')
+  writeMetadata(root, '0.0.0')
+  commit(root, 'before the contract')
+  Fs.mkdirSync(Path.join(root, 'devops', 'sources'), { recursive: true })
+  Fs.writeFileSync(Path.join(root, ContractPath), '')
+  writeMetadata(root, DevelopmentVersion)
+  const head = commit(root, 'adopt the contract')
+
+  checkDev(root, head, base)
+  // The checked revision itself is never skipped, even without the file.
+  Fs.rmSync(Path.join(root, ContractPath))
+  writeMetadata(root, '0.0.0')
+  const brokenHead = commit(root, 'broken head without the contract file')
+  Assert.throws(() => checkDev(root, brokenHead, base), new RegExp(`${brokenHead}: `))
 })
 
 test('validates the release tag, revision, and main ancestry', t => {

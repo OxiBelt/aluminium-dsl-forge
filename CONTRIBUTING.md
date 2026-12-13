@@ -134,18 +134,24 @@ way a release does.
    `git tag -s 0.4.0 -m 'aluminium-dsl-forge 0.4.0' && git push origin 0.4.0`.
    A tag is immutable: fix a mistake with a new version, never a retag.
 4. `Prepare release draft` (`prepare-release-draft.yml`) runs the preflight
-   (`release-preflight.yml`): GitHub must verify the tag's signature, the tag
+   (`release-preflight.yml`): GitHub must verify the tag's signature (any
+   key GitHub verifies for the tagger counts, so the tag ruleset decides who
+   may tag), the tag
    must point at a commit of `main` with the CI runs above, and the crate must
    stage, package, build from its archive, and pass its tests. It then creates
    a draft GitHub release with the changelog section; its job summary lists
    the SHA-256 digest of the crate archive.
-5. Review the draft and publish it. `Publish crate` (`publish-crate.yml`)
-   runs the preflight again, checks that the release is immutable and matches
+5. Review the draft and publish it, then approve the `crates-io` deployment
+   of the run that starts; together they are the approval to upload.
+   `Publish crate` (`publish-crate.yml`) runs the preflight again, checks that the release is immutable and matches
    the tag and changelog, reproduces the archive and compares its digest with
    the preflight's before it asks crates.io for a token, and uploads the crate
    only if the official index does not have the version yet. It then waits
    for the index checksum to equal the staged archive's. Only this job has
-   `id-token: write`, and it runs in the `crates-io` environment.
+   `id-token: write`, and it runs in the `crates-io` environment. Every step
+   of that job could request a token, so the job runs only pinned actions,
+   the pinned Rust toolchain, and the repository's dependency-free release
+   scripts, and no build script.
 
 Use **Re-run all jobs** after a transient failure: a version already in the
 index with the same checksum counts as published and is skipped. Wait a few
@@ -155,14 +161,23 @@ investigation.
 
 ### Repository and crates.io Settings
 
-These settings live outside the repository and are made by a maintainer:
+These settings live outside the repository and are made by a maintainer.
+They, not the checks in the workflows, are the security boundary: a tag-push
+or release workflow runs the workflow files of the tagged commit, so whoever
+can create a version tag could tag a commit with edited workflows that skip
+every check above, and crates.io would still issue a token to a job named
+`publish-crate.yml` in the `crates-io` environment. The workflow checks guard
+against mistakes by maintainers, not against someone who can push tags.
 
 - GitHub environment `crates-io` (Settings, Environments) whose deployment
-  rule allows only tags matching `[0-9]*.[0-9]*.[0-9]*`. Add required
-  reviewers if publishing the GitHub release should not be the only approval.
+  rule allows only tags matching `[0-9]*.[0-9]*.[0-9]*`, with maintainers as
+  required reviewers and self-review allowed only if every maintainer may
+  publish alone. Approve a deployment only for a run of `publish-crate.yml`
+  on a published release whose preflight passed.
 - Immutable releases enabled (Settings, General, Releases).
 - A tag ruleset that blocks updates and deletions of version tags and
-  restricts their creation to maintainers.
+  restricts their creation to maintainers, with no bypass for other roles or
+  apps.
 - In the Trusted Publishing settings of the `aluminium-dsl-forge` crate on
   crates.io: GitHub owner `OxiBelt`, repository `aluminium-dsl-forge`,
   workflow filename `publish-crate.yml`, and environment `crates-io`. Then
