@@ -1,15 +1,15 @@
-# online-dsl-forge Technical Specification
+# aluminium-dsl-forge Technical Specification
 
 Status: Draft
-Target project: `online-dsl-forge` Rust DSL parser, semantic analyzer, and
+Target project: `aluminium-dsl-forge` Rust DSL parser, semantic analyzer, and
 runtime library
 
-This document is the compact behavior specification for `online-dsl-forge`.
+This document is the compact behavior specification for `aluminium-dsl-forge`.
 Expression syntax is covered in [Expression.md](Expression.md).
 
 ## Scope
 
-The single `online-dsl-forge` crate parses and canonicalizes bounded DSL
+The single `aluminium-dsl-forge` crate parses and canonicalizes bounded DSL
 expressions, validates parsed ASTs against runtime schemas and security
 profiles, emits verified programs, and provides bounded runtime evaluation.
 Host applications provide runtime bindings, functions, methods, and optional
@@ -387,7 +387,7 @@ surface and cannot meter arbitrary host loops. Context-aware handlers should use
 `precompiled_regex_is_match` or call `charge_work` before matching directly.
 
 Compiled expressions are validation artifacts. Host applications should parse
-and analyze expressions through `online-dsl-forge`; they should not treat
+and analyze expressions through `aluminium-dsl-forge`; they should not treat
 serialized ASTs or external data as already verified runtime input.
 
 ## Rulepack Rendering
@@ -483,7 +483,7 @@ admission or rendering exceeds a limit.
 
 ## CLI
 
-`online-dsl-forgectl` provides:
+`aluminium-dsl-forgectl` provides:
 
 - `check EXPR`: parse an expression and report success or diagnostics
 - `ast EXPR`: print AST JSON

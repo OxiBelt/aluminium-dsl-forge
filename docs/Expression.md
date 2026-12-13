@@ -1,4 +1,4 @@
-# online-dsl-forge Expression Reference
+# aluminium-dsl-forge Expression Reference
 
 Status: Draft
 
@@ -125,13 +125,13 @@ workloads. Hosts can derive stricter profiles with
 expressions must not inspect host-declared payload fields.
 
 ```rust
-let ast = online_dsl_forge::parse_expression(
+let ast = aluminium_dsl_forge::parse_expression(
   "items.contains(\"pi\") && user.name.starts_with(\"pi\")",
 )?;
-let profile = online_dsl_forge::SecurityProfile::generic_safe()
-  .with_regex_policy(online_dsl_forge::RegexPolicy::LiteralOnlyPrecompiled)
+let profile = aluminium_dsl_forge::SecurityProfile::generic_safe()
+  .with_regex_policy(aluminium_dsl_forge::RegexPolicy::LiteralOnlyPrecompiled)
   .deny_body_access();
-let verified = online_dsl_forge::Analyzer::new(profile).analyze(&ast, &schema)?;
+let verified = aluminium_dsl_forge::Analyzer::new(profile).analyze(&ast, &schema)?;
 ```
 
 ## Operators

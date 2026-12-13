@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-`online-dsl-forge` is a Rust-based online, in-memory DSL expression parser,
+`aluminium-dsl-forge` is a Rust-based online, in-memory DSL expression parser,
 canonical AST library, compiler, and bounded runtime/operator interface.
 
 The main Rust implementation lives under the single publishable crate in

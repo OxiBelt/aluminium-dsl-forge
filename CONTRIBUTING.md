@@ -1,6 +1,6 @@
-# Contributing to online-dsl-forge
+# Contributing to aluminium-dsl-forge
 
-Thanks for helping improve `online-dsl-forge`. This project parses and
+Thanks for helping improve `aluminium-dsl-forge`. This project parses and
 evaluates untrusted DSL input, so changes to lexing, parsing, AST
 canonicalization, semantic validation, security profiles, runtime schemas,
 runtime values, operator dispatch, function/method calls, and evaluation limits
@@ -30,7 +30,7 @@ be committed.
 | `source/src/sema/schema.rs` and `source/src/sema/profile.rs` | Host schema and security profile model. | Public semantic API, capability metadata, profile defaults, or body-access types change. |
 | `source/src/compile.rs` | Compatibility re-exports for semantic validation. | Public compile API exports change. |
 | `source/src/runtime.rs` and `source/src/value.rs` | Evaluation and host integration. | Values, function/method/operator registry, limits, or evaluation semantics change. |
-| `source/src/bin/` | CLI tooling. | `online-dsl-forgectl` commands or command output changes. |
+| `source/src/bin/` | CLI tooling. | `aluminium-dsl-forgectl` commands or command output changes. |
 | `tests/rust/` | Rust integration tests and repository-level checks. | Behavior changes need regression coverage. |
 | `tests/scripts/` | Check orchestration. | Local or CI test flows change. |
 | `docs/` | Technical specifications and references. | User-visible syntax, APIs, compatibility, or behavior changes. |
@@ -93,10 +93,10 @@ pnpm run test
 pnpm run versioning:check
 ```
 
-The committed Cargo version for `online-dsl-forge` must remain `0.0.0` in
+The committed Cargo version for `aluminium-dsl-forge` must remain `0.0.0` in
 `source/Cargo.toml` and `Cargo.lock`. Release CI derives the publish version
 from the triggering SemVer tag, rewrites the single crate in the checkout for
-that workflow run, and publishes only the `online-dsl-forge` crate.
+that workflow run, and publishes only the `aluminium-dsl-forge` crate.
 
 ## Commit Messages
 

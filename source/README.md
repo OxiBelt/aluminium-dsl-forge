@@ -1,8 +1,8 @@
-# online-dsl-forge
+# aluminium-dsl-forge
 
 Requires Rust `1.100.1` or newer.
 
-`online-dsl-forge` is a Rust library for parsing, canonicalizing, compiling,
+`aluminium-dsl-forge` is a Rust library for parsing, canonicalizing, compiling,
 semantically validating, and evaluating a small bounded DSL expression language
 in memory.
 
@@ -10,6 +10,12 @@ The crate exists for host applications that need a canonical runtime and
 operator interface for DSL expressions without adopting a general-purpose
 scripting language. It contains the parser, semantic compile validation, a
 dynamic runtime registry, and CLI tooling in one publishable package.
+
+The project was previously named `online-dsl-forge`. Depend on
+`aluminium-dsl-forge` instead, replace `online_dsl_forge::` paths with
+`aluminium_dsl_forge::`, and replace the `online-dsl-forgectl` binary with
+`aluminium-dsl-forgectl`. The syntax, AST, canonical formatting, and runtime
+behavior are unchanged by the rename.
 
 ## Capabilities
 
@@ -24,7 +30,7 @@ dynamic runtime registry, and CLI tooling in one publishable package.
 - Bounded in-memory evaluation with a dynamic variable, function, method, and
   operator registry that executes sema-verified programs and meters runtime
   value graphs.
-- `online-dsl-forgectl` commands for `check`, `ast`, `fmt`, and `eval`.
+- `aluminium-dsl-forgectl` commands for `check`, `ast`, `fmt`, and `eval`.
 
 The language intentionally excludes loops, assignment, imports, callbacks,
 external I/O, mutation, async execution, and general-purpose scripting.
@@ -62,7 +68,7 @@ allocation behavior of their chosen Serde decoder.
 Add the crate to a Rust project:
 
 ```sh
-cargo add online-dsl-forge
+cargo add aluminium-dsl-forge
 ```
 
 Parse, format, compile, and evaluate an expression:
@@ -70,7 +76,7 @@ Parse, format, compile, and evaluate an expression:
 ```rust
 use std::collections::BTreeMap;
 
-use online_dsl_forge::{
+use aluminium_dsl_forge::{
   CompileOptions, EvalLimits, MapRuntime, Value, compile_expression, evaluate,
   format_expression, parse_expression,
 };
@@ -86,7 +92,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
   variables.insert("score".to_string(), Value::Int(9));
   variables.insert("name".to_string(), Value::String("piquark".to_string()));
 
-  let runtime = MapRuntime::new(variables, online_dsl_forge::default_registry());
+  let runtime = MapRuntime::new(variables, aluminium_dsl_forge::default_registry());
   let compiled = compile_expression(&ast, &runtime.schema(), CompileOptions::default())?;
   let value = evaluate(&compiled, &runtime, EvalLimits::default())?;
 
@@ -101,7 +107,7 @@ access:
 ```rust
 use std::collections::BTreeMap;
 
-use online_dsl_forge::{
+use aluminium_dsl_forge::{
   MemoryFileResolver, RulepackRenderOptions, render_rulepack_bundle,
 };
 
@@ -148,20 +154,20 @@ path = "rules/login.oxirule.toml"
 Format an expression from the repository root:
 
 ```sh
-cargo run --manifest-path source/Cargo.toml --bin online-dsl-forgectl -- \
+cargo run --manifest-path source/Cargo.toml --bin aluminium-dsl-forgectl -- \
   fmt "Request.Path.starts_with('/admin') && user_score >= 10"
 ```
 
 Evaluate an expression against JSON bindings:
 
 ```sh
-cargo run --manifest-path source/Cargo.toml --bin online-dsl-forgectl -- \
+cargo run --manifest-path source/Cargo.toml --bin aluminium-dsl-forgectl -- \
   eval "score + 1 >= 10 && name.starts_with('pi')" \
   --bindings '{"score":9,"name":"piquark"}'
 ```
 
 ## Documentation
 
-- [Technical specification](https://github.com/OxiBelt/online-dsl-forge/blob/main/docs/Specification.md)
-- [Expression reference](https://github.com/OxiBelt/online-dsl-forge/blob/main/docs/Expression.md)
-- [Contributing guide](https://github.com/OxiBelt/online-dsl-forge/blob/main/CONTRIBUTING.md)
+- [Technical specification](https://github.com/OxiBelt/aluminium-dsl-forge/blob/main/docs/Specification.md)
+- [Expression reference](https://github.com/OxiBelt/aluminium-dsl-forge/blob/main/docs/Expression.md)
+- [Contributing guide](https://github.com/OxiBelt/aluminium-dsl-forge/blob/main/CONTRIBUTING.md)

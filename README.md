@@ -1,8 +1,8 @@
-# online-dsl-forge
+# aluminium-dsl-forge
 
 Requires Rust `1.100.1` or newer.
 
-`online-dsl-forge` is a single publishable Rust crate for parsing,
+`aluminium-dsl-forge` is a single publishable Rust crate for parsing,
 canonicalizing, semantically validating, compiling, and evaluating a small
 bounded DSL expression language in memory.
 
@@ -12,13 +12,20 @@ scripting language. It uses a handwritten parser and exposes a stable AST,
 deterministic formatter, semantic security profiles, dynamic runtime registry,
 and CLI tooling.
 
+The project was previously named `online-dsl-forge`. Depend on
+`aluminium-dsl-forge` instead, and replace `online_dsl_forge::` paths with
+`aluminium_dsl_forge::`, the `online-dsl-forgectl` binary with
+`aluminium-dsl-forgectl`, and the `ONLINE_DSL_FORGE_*` environment variables
+of the repository scripts with `ALUMINIUM_DSL_FORGE_*`. The syntax, AST,
+canonical formatting, and runtime behavior are unchanged by the rename.
+
 ## Capabilities
 
 String literals preserve unknown backslash escapes while retaining existing
 escape meanings. See [TOML and regex escaping](docs/Expression.md#regex-patterns-embedded-in-toml)
 for examples and compatibility details.
 
-- Single publishable `online-dsl-forge` crate containing the parser, semantic
+- Single publishable `aluminium-dsl-forge` crate containing the parser, semantic
   analyzer, runtime, and CLI.
 - Handwritten lexer, recursive-descent expression parser, AST, diagnostics,
   spans, and formatter with secure default resource limits and configurable
@@ -37,7 +44,7 @@ for examples and compatibility details.
 - Bounded in-memory evaluation with value-graph and cumulative byte metering,
   plus a dynamic variable, function, method, and operator registry that
   evaluates verified programs.
-- `online-dsl-forgectl` commands for `check`, `ast`, `fmt`, and `eval`.
+- `aluminium-dsl-forgectl` commands for `check`, `ast`, `fmt`, and `eval`.
 
 The language intentionally excludes loops, assignment, imports, callbacks,
 external I/O, mutation, async execution, and general-purpose scripting.
@@ -53,14 +60,14 @@ cargo test --all-features
 Format an expression:
 
 ```sh
-cargo run --manifest-path source/Cargo.toml --bin online-dsl-forgectl -- \
+cargo run --manifest-path source/Cargo.toml --bin aluminium-dsl-forgectl -- \
   fmt "Request.Path.starts_with('/admin') && user_score >= 10"
 ```
 
 Evaluate an expression against JSON bindings:
 
 ```sh
-cargo run --manifest-path source/Cargo.toml --bin online-dsl-forgectl -- \
+cargo run --manifest-path source/Cargo.toml --bin aluminium-dsl-forgectl -- \
   eval "score + 1 >= 10 && name.starts_with('pi')" \
   --bindings '{"score":9,"name":"piquark"}'
 ```
