@@ -185,8 +185,8 @@ jobs:
         id: auth
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
 
-      # `--locked` reuses the lockfile that packaging wrote, so the upload is
-      # the packaged archive.
+      # `--locked` reuses the lockfile that the packaging step generated, so
+      # the upload is the packaged archive.
       - name: Publish the deprecated crate
         if: steps.registry.outputs.publish == 'true'
         env:

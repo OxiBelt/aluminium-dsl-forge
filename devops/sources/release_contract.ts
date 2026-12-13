@@ -620,9 +620,10 @@ export function verifyDeprecatedArchive(archive: string, root: string, version: 
 }
 
 // Packages the re-export crate from the clean tag checkout. `aluminium-dsl-forge`
-// of the same version must already be in the crates.io index. Packaging
-// resolves and writes the crate's ignored `Cargo.lock`, which a following
-// `cargo publish --locked` reuses, and runs no build script.
+// of the same version must already be in the crates.io index. The crate's
+// ignored `Cargo.lock` is resolved once and written here, so that packaging
+// and a following `cargo publish --locked` use the same resolution and the
+// same archive bytes; neither step runs a build script.
 export function stageDeprecated(root: string, target: string, version: string): string {
   if (readDeprecatedVersion(root) !== version) {
     throw new Error(`${DeprecatedCrateName} is not versioned ${version}`)
@@ -632,8 +633,10 @@ export function stageDeprecated(root: string, target: string, version: string): 
     throw new Error('use a clean checkout and an external target directory')
   }
 
+  const manifest = Path.join(root, DeprecatedManifestPath)
+  run('cargo', ['generate-lockfile', '--manifest-path', manifest], root)
   run('cargo', [
-    'package', '--manifest-path', Path.join(root, DeprecatedManifestPath), '--no-verify',
+    'package', '--manifest-path', manifest, '--locked', '--no-verify',
     '--registry', 'crates-io', '--target-dir', target
   ], root)
 
