@@ -88,7 +88,7 @@ source/src/rulepack_render/   In-memory rulepack manifest rendering and file res
 source/src/sema/              Runtime schemas, analyzer, profile model, and verified IR
 source/src/                   Runtime, values, re-exports, compile API, and CLI
 fuzz/                         Bounded cargo-fuzz targets, seeds, dictionaries, and catalog
-deprecated/online-dsl-forge/   Re-export crate under the former name, published once
+deprecated/online-dsl-forge/  Source of the re-export crate published once under the former name
 tests/rust/                   Repository-level Rust integration tests
 tests/scripts/                Local and CI check scripts
 docs/                         Specification and expression reference
