@@ -14,7 +14,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 
 // The crates that the release workflows may look up.
-export const PublishedCrates: ReadonlySet<string> = new Set(['aluminium-dsl-forge'])
+export const PublishedCrates: ReadonlySet<string> = new Set(['aluminium-dsl-forge', 'online-dsl-forge'])
 
 const IndexOrigin = 'https://index.crates.io'
 const MaxIndexBytes = 4 * 1024 * 1024

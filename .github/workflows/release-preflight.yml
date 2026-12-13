@@ -23,6 +23,9 @@ on:
       notes:
         description: The version's CHANGELOG.md section, base64-encoded
         value: ${{ jobs.preflight.outputs.notes }}
+      deprecated:
+        description: Whether this release also publishes the deprecated `online-dsl-forge` crate
+        value: ${{ jobs.preflight.outputs.deprecated }}
 
 permissions:
   contents: read
@@ -43,6 +46,7 @@ jobs:
       digest: ${{ steps.package.outputs.digest }}
       prerelease: ${{ steps.package.outputs.prerelease }}
       notes: ${{ steps.package.outputs.notes }}
+      deprecated: ${{ steps.deprecated.outputs.deprecated }}
 
     steps:
       - name: Check out the exact tag commit
@@ -114,6 +118,16 @@ jobs:
         with:
           node-version: "26.15.0"
           package-manager-cache: false
+
+      # The re-export crate under the former name has a fixed version and is
+      # published once, by the release of that version. It can only be
+      # packaged once that release is in the crates.io index, so the
+      # preflight checks its manifest alone.
+      - name: Check the deprecated crate's manifest
+        id: deprecated
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node devops/sources/release_contract.ts deprecated-check "$VERSION" >> "$GITHUB_OUTPUT"
 
       # Builds the crate from its archive (`cargo package` without
       # `--no-verify`) and runs the tests in the staged worktree.
