@@ -1,6 +1,6 @@
 # Fuzz Testing
 
-`online-dsl-forge` uses `cargo-fuzz` and libFuzzer to exercise untrusted DSL and
+`aluminium-dsl-forge` uses `cargo-fuzz` and libFuzzer to exercise untrusted DSL and
 rulepack input in memory. `fuzz/targets.toml` is the canonical program: it names
 every target, its owner, input limit, trust boundary, invariants, reviewed seed
 directory, dictionary, coverage landmarks, and regression directory.
@@ -79,9 +79,9 @@ placeholder, input, and output budgets.
 Run both smoke profiles for one target:
 
 ```sh
-ONLINE_DSL_FORGE_FUZZ_PROFILE=stable \
+ALUMINIUM_DSL_FORGE_FUZZ_PROFILE=stable \
   tests/scripts/run-fuzz-target.sh smoke expression_pipeline
-ONLINE_DSL_FORGE_FUZZ_PROFILE=asan \
+ALUMINIUM_DSL_FORGE_FUZZ_PROFILE=asan \
   tests/scripts/run-fuzz-target.sh smoke expression_pipeline
 ```
 

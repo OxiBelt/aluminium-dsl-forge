@@ -1,4 +1,4 @@
-# online-dsl-forge Test Assets
+# aluminium-dsl-forge Test Assets
 
 - `rust/`: repository-root Cargo integration tests linked from
   `source/Cargo.toml`
@@ -27,7 +27,7 @@ cargo test --all-features
 Run a bounded stable fuzz smoke test after installing `cargo-fuzz 0.13.2`:
 
 ```sh
-ONLINE_DSL_FORGE_FUZZ_PROFILE=stable \
+ALUMINIUM_DSL_FORGE_FUZZ_PROFILE=stable \
   tests/scripts/run-fuzz-target.sh smoke dsl_expression
 ```
 
