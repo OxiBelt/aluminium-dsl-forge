@@ -27,11 +27,6 @@ export const MetadataPaths: readonly string[] = [ManifestPath, LockfilePath]
 export const PackageCheckVersion = '0.0.0'
 // Commits without this file predate the contract and keep the former `0.0.0`.
 export const ContractPath = 'devops/sources/release_contract.ts'
-// The former name of the crate: a re-export crate with a fixed version, which
-// the `0.4.0` release published once and no workflow publishes again.
-export const DeprecatedCrateName = 'online-dsl-forge'
-export const DeprecatedCratePath = 'deprecated/online-dsl-forge'
-export const DeprecatedManifestPath = `${DeprecatedCratePath}/Cargo.toml`
 
 const CanonicalOrigins = new Set([
   `https://github.com/${CanonicalRepository}`,
@@ -535,54 +530,6 @@ export function verifyArchive(archive: string, stage: string, version: string): 
   return Crypto.createHash('sha256').update(Fs.readFileSync(archive)).digest('hex')
 }
 
-// Checks the re-export crate under the former name and returns its version.
-// Its manifest keeps a fixed shape: the deprecation notice, the deprecated
-// maintenance badge, a workspace of its own, and one dependency on the
-// release of the same version.
-export function parseDeprecatedManifest(content: string): string {
-  const sections = tomlSections(content)
-  const allowed = new Set(['', '[package]', '[badges]', '[workspace]', '[dependencies]'])
-  const unexpected = sections.find(section => !allowed.has(section.header))
-
-  if (unexpected !== undefined) {
-    throw new Error(`${DeprecatedManifestPath}: unexpected ${unexpected.header} table`)
-  }
-
-  const { name, version } = packageIdentity(content)
-  const packageSection = singleSection(sections, '[package]')
-  const description = basicString(singleValue(packageSection, 'description', '[package]'), '[package] description')
-  const badges = singleSection(sections, '[badges]')
-  const dependencies = singleSection(sections, '[dependencies]').lines
-    .filter(line => line.trim() !== '' && !line.trim().startsWith('#'))
-  singleSection(sections, '[workspace]')
-
-  if (name !== DeprecatedCrateName || !isReleaseVersion(version)) {
-    throw new Error(`${DeprecatedManifestPath}: expected package ${DeprecatedCrateName} with a release version`)
-  }
-
-  if (!description.startsWith(`Deprecated: renamed to \`${CrateName}\`.`)) {
-    throw new Error(`${DeprecatedManifestPath}: the description must start with the deprecation notice`)
-  }
-
-  if (keyValues(packageSection, 'publish').length !== 0) {
-    throw new Error(`${DeprecatedManifestPath}: must not restrict publish`)
-  }
-
-  if (singleValue(badges, 'maintenance', '[badges]') !== '{ status = "deprecated" }') {
-    throw new Error(`${DeprecatedManifestPath}: the maintenance badge must be deprecated`)
-  }
-
-  if (dependencies.length !== 1 || dependencies[0] !== `${CrateName} = "${version}"`) {
-    throw new Error(`${DeprecatedManifestPath}: must depend only on ${CrateName} = "${version}"`)
-  }
-
-  return version
-}
-
-export function readDeprecatedVersion(root: string): string {
-  return parseDeprecatedManifest(Fs.readFileSync(Path.join(root, DeprecatedManifestPath), 'utf8'))
-}
-
 export function formatError(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
@@ -591,8 +538,7 @@ const usage = `usage:
   release_contract.ts check-dev REVISION [--base REVISION]
   release_contract.ts stage VERSION REVISION --stage-dir DIR --target-dir DIR
     --notes-output FILE --digest-output FILE [--no-verify] [--local]
-  release_contract.ts package-check --stage-dir DIR --target-dir DIR --digest-output FILE
-  release_contract.ts deprecated-check`
+  release_contract.ts package-check --stage-dir DIR --target-dir DIR --digest-output FILE`
 
 function requiredPath(value: string | boolean | undefined, option: string): string {
   if (typeof value !== 'string' || value === '') {
@@ -660,11 +606,6 @@ export function main(argv: string[]): number {
       const digest = verifyArchive(Path.join(target, 'package', `${CrateName}-${PackageCheckVersion}.crate`), stage, PackageCheckVersion)
       Fs.writeFileSync(digestOutput, `${digest}\n`)
       console.log(digest)
-      return 0
-    }
-
-    if (command === 'deprecated-check' && rest.length === 0) {
-      console.log(`${DeprecatedCrateName} ${readDeprecatedVersion(RepositoryRoot)}`)
       return 0
     }
 

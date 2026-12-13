@@ -7,8 +7,6 @@ import test from 'node:test'
 import {
   ContractPath,
   CrateName,
-  DeprecatedCrateName,
-  DeprecatedManifestPath,
   DevelopmentVersion,
   RepositoryRoot,
   checkDev,
@@ -18,7 +16,6 @@ import {
   isPrerelease,
   isReleaseVersion,
   lockedPackageVersion,
-  parseDeprecatedManifest,
   parseManifestPackage,
   releaseSection,
   stageLockfile,
@@ -286,31 +283,4 @@ test('stages a disposable worktree and verifies its archive', t => {
   checkStage(stage)
   Fs.writeFileSync(Path.join(stage, 'untracked'), '')
   Assert.throws(() => checkStage(stage), /unexpected changes/)
-})
-
-test('checks the deprecated re-export crate manifest', () => {
-  const committed = Fs.readFileSync(Path.join(RepositoryRoot, DeprecatedManifestPath), 'utf8')
-  const version = parseDeprecatedManifest(committed)
-  Assert.equal(isReleaseVersion(version), true)
-
-  const mutations: Array<[string, string, RegExp]> = [
-    [`name = "${DeprecatedCrateName}"`, 'name = "other"', /expected package online-dsl-forge/],
-    [`version = "${version}"`, 'version = "0.0.0-dev"', /release version/],
-    ['description = "Deprecated: renamed', 'description = "Renamed', /deprecation notice/],
-    ['maintenance = { status = "deprecated" }', 'maintenance = { status = "passively-maintained" }', /maintenance badge/],
-    [`${CrateName} = "${version}"`, `${CrateName} = "9.9.9"`, /must depend only/],
-    ['[workspace]\n', '', /exactly one \[workspace\]/],
-    ['[badges]', '[features]\ndefault = []\n\n[badges]', /unexpected \[features\]/],
-    ['readme = "README.md"', 'readme = "README.md"\npublish = false', /must not restrict publish/]
-  ]
-
-  for (const [from, to, error] of mutations) {
-    Assert.ok(committed.includes(from), from)
-    Assert.throws(() => parseDeprecatedManifest(committed.replace(from, to)), error)
-  }
-
-  Assert.throws(
-    () => parseDeprecatedManifest(committed.replace(`${CrateName} = "${version}"`, `${CrateName} = "${version}"\nserde = "1"`)),
-    /must depend only/
-  )
 })

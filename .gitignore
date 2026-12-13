@@ -24,6 +24,3 @@ node_modules
 
 # Temporary files directory for LLM agents
 .agents/temp
-
-# Deprecated re-export crates are workspaces of their own
-/deprecated/*/Cargo.lock

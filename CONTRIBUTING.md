@@ -35,7 +35,6 @@ be committed.
 | `tests/scripts/` | Check orchestration. | Local or CI test flows change. |
 | `docs/` | Technical specifications and references. | User-visible syntax, APIs, compatibility, or behavior changes. |
 | `.github/workflows/` | GitHub Actions workflows. | CI job structure or required checks change. |
-| `deprecated/online-dsl-forge/` | Source of the re-export crate published once under the former name, a workspace of its own. | Its deprecation notice changes. |
 | `devops/` | Release contract, crates.io index checks, and their TypeScript tests and lint plugin. | Release staging, publishing checks, or TypeScript tooling change. |
 | `CHANGELOG.md` | Release notes, one section per released version. | A change should be in the next release notes, or a release is prepared. |
 
@@ -111,8 +110,9 @@ git worktree remove --force "$release_tmp/stage"
 
 Publishing is reserved to maintainers and needs an explicit decision to
 release; permission to commit or push is not one. The published crate is
-`aluminium-dsl-forge`; the deprecated re-export crate under the former name
-`online-dsl-forge` was published once and is not released again (see below).
+`aluminium-dsl-forge`. The deprecated re-export crate under the former name,
+`online-dsl-forge` `0.4.0`, was published once by the `0.4.0` release; its
+source is no longer in the repository and it is not released again.
 The crate uploads from GitHub Actions with crates.io
 [Trusted Publishing](https://crates.io/docs/trusted-publishing): crates.io
 exchanges the workflow's OpenID Connect identity for a token that lasts
@@ -218,21 +218,6 @@ Publishing settings of the crate as listed above, then publish the GitHub
 draft: `Publish crate` finds the version in the index, checks its checksum,
 and skips its upload. The next release exercises the OIDC upload of
 `aluminium-dsl-forge`. `0.4.0` was published this way.
-
-### Deprecated `online-dsl-forge` Crate
-
-`deprecated/online-dsl-forge/` is a crate of its own, with its own
-`[workspace]`, under the former name. It only re-exports
-`aluminium-dsl-forge`, so that code written for the old name keeps building,
-and marks itself deprecated in its description, README, and
-`[badges] maintenance`. Unlike the main crate, it keeps a fixed release
-version in Git and depends on `aluminium-dsl-forge` of that same version;
-`release_contract.ts deprecated-check` checks that shape in CI.
-
-The `0.4.0` release published it once as `online-dsl-forge` `0.4.0`, and the
-directory keeps the source of that upload. No workflow publishes it again:
-the old name stays pinned to `aluminium-dsl-forge` `0.4.0`, and users move to
-the new name for later releases.
 
 ## Commit Messages
 
