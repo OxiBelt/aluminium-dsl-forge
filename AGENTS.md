@@ -35,8 +35,14 @@ input instead of reverse-proxy traffic.
   - Test and source-layout check scripts.
 - `docs/`
   - Technical specification, syntax reference, and behavior documentation.
+- `devops/`
+  - Release contract and crates.io index checks, which import only Node.js
+    built-in modules, and their TypeScript tests and lint plugin.
 - `.github/workflows/`
-  - GitHub Actions workflows.
+  - GitHub Actions workflows, including the crates.io Trusted Publishing
+    release workflows.
+- `CHANGELOG.md`
+  - Release notes; a release takes the section named after its version.
 
 ## Contributor Guidance
 
@@ -48,6 +54,7 @@ sections before making or reviewing changes:
 - [Commit Messages](CONTRIBUTING.md#commit-messages)
 - [Security Requirements](CONTRIBUTING.md#security-requirements)
 - [Pull Request Checklist](CONTRIBUTING.md#pull-request-checklist)
+- [Crates.io Releases](CONTRIBUTING.md#cratesio-releases)
 
 If this file and `CONTRIBUTING.md` diverge on workflow, testing,
 documentation, or Conventional Commits requirements, follow `CONTRIBUTING.md`

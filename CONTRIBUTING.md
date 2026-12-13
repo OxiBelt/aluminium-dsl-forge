@@ -35,6 +35,8 @@ be committed.
 | `tests/scripts/` | Check orchestration. | Local or CI test flows change. |
 | `docs/` | Technical specifications and references. | User-visible syntax, APIs, compatibility, or behavior changes. |
 | `.github/workflows/` | GitHub Actions workflows. | CI job structure or required checks change. |
+| `devops/` | Release contract, crates.io index checks, and their TypeScript tests and lint plugin. | Release staging, publishing checks, or TypeScript tooling change. |
+| `CHANGELOG.md` | Release notes, one section per released version. | A change should be in the next release notes, or a release is prepared. |
 
 ## Contribution Workflow
 
@@ -75,28 +77,140 @@ affected targets. Generated corpora, artifacts, and coverage output are not
 source contributions. Promote only minimized, reviewed reproducers through the
 explicit registry in `tests/rust/fuzz_regressions.rs`.
 
-Versioning and release automation use Node.js `26.15.0` and the exact pnpm
-version recorded in `package.json` (`12.29.0`). Install pnpm directly, for
-example with `npm install --global pnpm@12.29.0`, and ensure `pnpm --version`
-reports that version. The current Corepack bootstrap is incompatible with
-pnpm 12's native executable; CI uses the pinned `pnpm/setup` action.
-Dependency refreshes retain pnpm's 24-hour minimum release age and upstream
-version constraints for indirect dependencies.
+Release automation and its tests use Node.js `26.15.0`. Lint, type checks,
+and tests use the exact pnpm version recorded in `package.json` (`12.29.0`).
+Install pnpm directly, for example with `npm install --global pnpm@12.29.0`,
+and ensure `pnpm --version` reports that version. The current Corepack
+bootstrap is incompatible with pnpm 12's native executable; CI uses the pinned
+`pnpm/setup` action. Dependency refreshes retain pnpm's 24-hour minimum
+release age and upstream version constraints for indirect dependencies.
 
-When changing versioning or release automation, also run:
+The release scripts, `devops/sources/release_contract.ts` and
+`devops/sources/release_registry.ts`, import only Node.js built-in modules and
+use only erasable TypeScript syntax, so the publishing job runs them with
+`node` alone and installs no npm package while it can request an OIDC token.
+Keep them that way.
+
+When changing release automation, also run:
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm run lint
 pnpm run typecheck
 pnpm run test
-pnpm run versioning:check
+pnpm run release:check-dev
+release_tmp="$(mktemp -d)"
+node devops/sources/release_contract.ts package-check \
+  --stage-dir "$release_tmp/stage" --target-dir "$release_tmp/target" \
+  --digest-output "$release_tmp/crate.sha256"
+git worktree remove --force "$release_tmp/stage"
 ```
 
-The committed Cargo version for `aluminium-dsl-forge` must remain `0.0.0` in
-`source/Cargo.toml` and `Cargo.lock`. Release CI derives the publish version
-from the triggering SemVer tag, rewrites the single crate in the checkout for
-that workflow run, and publishes only the `aluminium-dsl-forge` crate.
+## Crates.io Releases
+
+Publishing is reserved to maintainers and needs an explicit decision to
+release; permission to commit or push is not one. The only published crate is
+`aluminium-dsl-forge`. It uploads from GitHub Actions with crates.io
+[Trusted Publishing](https://crates.io/docs/trusted-publishing): crates.io
+exchanges the workflow's OpenID Connect identity for a token that lasts
+30 minutes, and no registry token is stored in the repository.
+
+Git always holds the fixed development version `0.0.0-dev` and
+`publish = false` in `source/Cargo.toml` and `Cargo.lock`; the release version
+comes from the tag alone. The release workflows stage the tagged version in a
+disposable detached worktree instead: they replace `0.0.0-dev` with the tag's
+version in `source/Cargo.toml` and `Cargo.lock`, set
+`publish = ["crates-io"]`, and package the crate there. The `Versioning checks`
+job checks every pushed or proposed commit for that contract, and the
+`Release package check` job packages and builds the crate from its archive the
+way a release does.
+
+1. Prepare a release pull request with one `## X.Y.Z` (or `## X.Y.Z-alpha.N`,
+   `-beta.N`, `-rc.N`) section in [CHANGELOG.md](CHANGELOG.md), named after
+   the version to release. Its text becomes the release notes.
+2. Merge it and wait for successful `push` runs on its exact `main` commit of
+   `Check aluminium-dsl-forge` and `CodeQL Advanced`.
+3. Push a signed annotated tag named after the version, without a `v`:
+   `git tag -s 0.4.0 -m 'aluminium-dsl-forge 0.4.0' && git push origin 0.4.0`.
+   A tag is immutable: fix a mistake with a new version, never a retag.
+4. `Prepare release draft` (`prepare-release-draft.yml`) runs the preflight
+   (`release-preflight.yml`): GitHub must verify the tag's signature (any
+   key GitHub verifies for the tagger counts, so the tag ruleset decides who
+   may tag), the tag
+   must point at a commit of `main` with the CI runs above, and the crate must
+   stage, package, build from its archive, and pass its tests. It then creates
+   a draft GitHub release with the changelog section; its job summary lists
+   the SHA-256 digest of the crate archive.
+5. Review the draft and publish it, then approve the `crates-io` deployment
+   of the run that starts; together they are the approval to upload.
+   `Publish crate` (`publish-crate.yml`) runs the preflight again, checks that the release is immutable and matches
+   the tag and changelog, reproduces the archive and compares its digest with
+   the preflight's before it asks crates.io for a token, and uploads the crate
+   only if the official index does not have the version yet. It then waits
+   for the index checksum to equal the staged archive's. Only this job has
+   `id-token: write`, and it runs in the `crates-io` environment. Every step
+   of that job could request a token, so the job runs only pinned actions,
+   the pinned Rust toolchain, and the repository's dependency-free release
+   scripts, and no build script.
+
+Use **Re-run all jobs** after a transient failure: a version already in the
+index with the same checksum counts as published and is skipped. Wait a few
+minutes first, because the index can lag behind an upload. A version in the
+index with another checksum, or yanked, fails the run and needs
+investigation.
+
+### Repository and crates.io Settings
+
+These settings live outside the repository and are made by a maintainer.
+They, not the checks in the workflows, are the security boundary: a tag-push
+or release workflow runs the workflow files of the tagged commit, so whoever
+can create a version tag could tag a commit with edited workflows that skip
+every check above, and crates.io would still issue a token to a job named
+`publish-crate.yml` in the `crates-io` environment. The workflow checks guard
+against mistakes by maintainers, not against someone who can push tags.
+
+- GitHub environment `crates-io` (Settings, Environments) whose deployment
+  rule allows only tags matching `[0-9]*.[0-9]*.[0-9]*`, with maintainers as
+  required reviewers and self-review allowed only if every maintainer may
+  publish alone. Approve a deployment only for a run of `publish-crate.yml`
+  on a published release whose preflight passed.
+- Immutable releases enabled (Settings, General, Releases).
+- A tag ruleset that blocks updates and deletions of version tags and
+  restricts their creation to maintainers, with no bypass for other roles or
+  apps.
+- In the Trusted Publishing settings of the `aluminium-dsl-forge` crate on
+  crates.io: GitHub owner `OxiBelt`, repository `aluminium-dsl-forge`,
+  workflow filename `publish-crate.yml`, and environment `crates-io`. Then
+  enable Trusted Publishing only.
+
+### First Release
+
+crates.io does not let Trusted Publishing create a crate, so the first upload
+of `aluminium-dsl-forge` uses a short-lived API token once. Push the tag and
+wait for the draft as above, but do not publish the draft yet. Then, in a
+clean Linux checkout of the exact tag with the canonical `origin` and a
+current `origin/main`, with `version` set to the tag name:
+
+```sh
+release_tmp="$(mktemp -d)"
+node devops/sources/release_contract.ts stage "$version" "$(git rev-parse HEAD)" --local \
+  --stage-dir "$release_tmp/stage" --target-dir "$release_tmp/target" \
+  --notes-output "$release_tmp/notes.md" --digest-output "$release_tmp/crate.sha256"
+(
+  cd "$release_tmp/stage" &&
+  cargo publish --dry-run --package aluminium-dsl-forge --locked --allow-dirty \
+    --no-verify --registry crates-io --target-dir "$release_tmp/target"
+)
+sha256sum "$release_tmp/target/package/aluminium-dsl-forge-$version.crate"
+```
+
+Compare both digests with the one in the draft workflow's job summary. Run the
+same `cargo publish` command without `--dry-run`, with the token in
+`CARGO_REGISTRY_TOKEN`, then revoke the token and remove the worktree with
+`git worktree remove --force "$release_tmp/stage"`. Configure the crate's
+Trusted Publishing settings as listed above, then publish the GitHub draft:
+`Publish crate` finds the version in the index, checks its checksum, and
+skips the upload. The next release exercises the OIDC upload.
 
 ## Commit Messages
 

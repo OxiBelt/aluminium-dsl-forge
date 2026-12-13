@@ -8,19 +8,13 @@
     "lint": "oxlint \"devops/**/*.ts\" devops/oxlint-plugin.mjs",
     "test": "node --import tsx --test devops/tests/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "versioning:check": "node --import tsx devops/sources/versioning.ts --workspace-path . --manifest-path source/Cargo.toml --package-name aluminium-dsl-forge --lockfile-path Cargo.lock",
-    "versioning:release": "node --import tsx devops/sources/versioning.ts --workspace-path . --manifest-path source/Cargo.toml --package-name aluminium-dsl-forge --lockfile-path Cargo.lock --ref \"$ALUMINIUM_DSL_FORGE_RELEASE_REF\" --release-publish"
+    "release:check-dev": "node devops/sources/release_contract.ts check-dev \"$(git rev-parse HEAD)\""
   },
   "dependencies": {
-    "@typescriptprime/parsing": "^2.0.2",
-    "semver": "^7.8.6",
-    "smol-toml": "^1.9.1",
-    "tsx": "^4.23.15",
-    "zod": "^4.6.7"
+    "tsx": "^4.23.15"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "@types/semver": "^7.8.0",
     "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
     "typescript": "^7.0.2"
