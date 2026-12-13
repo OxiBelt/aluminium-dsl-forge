@@ -6,6 +6,7 @@
     "removeComments": false,
     "skipLibCheck": true,
     "strict": true,
+    "erasableSyntaxOnly": true,
     "types": ["node"],
     "paths": {
       "@/*": ["./devops/sources/*"]

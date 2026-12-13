@@ -23,6 +23,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Install Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -48,8 +51,57 @@ jobs:
       - name: TypeScript tests
         run: pnpm run test
 
-      - name: Cargo version placeholders
-        run: pnpm run versioning:check
+      # The release contract (devops/sources/release_contract.ts): Git keeps
+      # the fixed `0.0.0-dev` version and `publish = false` in every commit.
+      - name: Development version of the checked commits
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == pull_request ]]; then
+            node devops/sources/release_contract.ts check-dev "$PR_HEAD" --base "$PR_BASE"
+          elif [[ "$EVENT_NAME" == push && "$PUSH_BEFORE" =~ ^[0-9a-f]{40}$ && "$PUSH_BEFORE" != 0000000000000000000000000000000000000000 ]] &&
+               git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+            node devops/sources/release_contract.ts check-dev "$GITHUB_SHA" --base "$PUSH_BEFORE"
+          else
+            node devops/sources/release_contract.ts check-dev "$GITHUB_SHA"
+          fi
+
+  release-package:
+    name: Release package check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup default 1.100.1
+
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.15.0"
+          package-manager-cache: false
+
+      # Stages version `0.0.0` the way a release tag does and builds the
+      # crate from its archive, so packaging problems surface before a tag.
+      - name: Stage, package, and build the crate
+        run: |
+          node devops/sources/release_contract.ts package-check \
+            --stage-dir "$RUNNER_TEMP/release-stage" \
+            --target-dir "$RUNNER_TEMP/crate-target" \
+            --digest-output "$RUNNER_TEMP/crate.sha256"
 
   source-structure:
     name: Source structure checks

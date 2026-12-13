@@ -1,0 +1,144 @@
+name: Release preflight
+
+# Shared by prepare-release-draft.yml and publish-crate.yml: checks that a
+# version tag may be released and stages its crate
+# (devops/sources/release_contract.ts). See "Crates.io Releases" in
+# CONTRIBUTING.md.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+      revision:
+        required: true
+        type: string
+    outputs:
+      digest:
+        description: The SHA-256 digest of the staged crate archive
+        value: ${{ jobs.preflight.outputs.digest }}
+      prerelease:
+        value: ${{ jobs.preflight.outputs.prerelease }}
+      notes:
+        description: The version's CHANGELOG.md section, base64-encoded
+        value: ${{ jobs.preflight.outputs.notes }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_NET_RETRY: "10"
+
+jobs:
+  preflight:
+    name: Check the tag and stage its crate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      digest: ${{ steps.package.outputs.digest }}
+      prerelease: ${{ steps.package.outputs.prerelease }}
+      notes: ${{ steps.package.outputs.notes }}
+
+    steps:
+      - name: Check out the exact tag commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
+        with:
+          # The event's commit, not the tag, which could have moved since;
+          # the full fetch brings the tags and `origin/main`, which the
+          # release contract checks against this commit.
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require a signed annotated tag and successful main CI
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          VERSION: ${{ inputs.version }}
+        with:
+          script: |
+            const { execFileSync } = require('node:child_process')
+            const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+            const repo = `${context.repo.owner}/${context.repo.repo}`
+            const version = process.env.VERSION
+            if (context.ref !== `refs/tags/${version}`) {
+              core.setFailed(`ref ${context.ref} is not the tag ${version}`)
+              return
+            }
+            const ref = (await github.rest.git.getRef({ ...context.repo, ref: `tags/${version}` })).data
+            if (ref.object.type !== 'tag') {
+              core.setFailed(`${version} is not an annotated tag`)
+              return
+            }
+            const tag = (await github.rest.git.getTag({ ...context.repo, tag_sha: ref.object.sha })).data
+            if (tag.tag !== version || tag.object.type !== 'commit' || tag.object.sha !== sha ||
+                tag.verification?.verified !== true) {
+              core.setFailed(`${version} must be a verified signed tag of ${sha}`)
+              return
+            }
+            // Every workflow that runs on pushes to main, for this commit.
+            const workflows = [
+              '.github/workflows/check-aluminium-dsl-forge.yml',
+              '.github/workflows/codeql.yml',
+            ]
+            for (const path of workflows) {
+              const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
+                ...context.repo, workflow_id: path.split('/').pop(), branch: 'main',
+                event: 'push', head_sha: sha, per_page: 100,
+              })
+              const canonical = runs.filter(run =>
+                run.path === path && run.event === 'push' && run.head_branch === 'main' &&
+                run.head_sha === sha && run.repository?.full_name === repo &&
+                run.head_repository?.full_name === repo
+              ).sort((a, b) => b.run_number - a.run_number)
+              const run = canonical[0]
+              if (!run || run.status !== 'completed' || run.conclusion !== 'success') {
+                core.setFailed(`the newest ${path} push run on main is missing or failed for ${sha}`)
+                return
+              }
+            }
+
+      - name: Install Rust toolchain
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup default 1.100.1
+
+      # No package manager: the release contract imports only Node.js
+      # built-in modules.
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.15.0"
+          package-manager-cache: false
+
+      # Builds the crate from its archive (`cargo package` without
+      # `--no-verify`) and runs the tests in the staged worktree.
+      - name: Stage, package, and test the tagged crate
+        id: package
+        env:
+          VERSION: ${{ inputs.version }}
+          REVISION: ${{ inputs.revision }}
+        run: |
+          set -euo pipefail
+          node devops/sources/release_contract.ts stage "$VERSION" "$REVISION" \
+            --stage-dir "$RUNNER_TEMP/release-stage" \
+            --target-dir "$RUNNER_TEMP/crate-target" \
+            --notes-output "$RUNNER_TEMP/release-notes.md" \
+            --digest-output "$RUNNER_TEMP/crate.sha256"
+          prerelease=false
+          [[ "$VERSION" != *-* ]] || prerelease=true
+          {
+            printf 'digest=%s\n' "$(cat "$RUNNER_TEMP/crate.sha256")"
+            printf 'notes=%s\n' "$(base64 -w0 "$RUNNER_TEMP/release-notes.md")"
+            printf 'prerelease=%s\n' "$prerelease"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo '### Staged crate'
+            echo '```'
+            printf '%s  aluminium-dsl-forge-%s.crate\n' "$(cat "$RUNNER_TEMP/crate.sha256")" "$VERSION"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

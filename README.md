@@ -91,7 +91,9 @@ fuzz/                         Bounded cargo-fuzz targets, seeds, dictionaries, a
 tests/rust/                   Repository-level Rust integration tests
 tests/scripts/                Local and CI check scripts
 docs/                         Specification and expression reference
-.github/workflows/            GitHub Actions workflows
+devops/                       Release contract, crates.io index checks, and their tests
+.github/workflows/            GitHub Actions workflows, including crates.io releases
+CHANGELOG.md                  Release notes, one section per released version
 ```
 
 Root-level documentation uses root-relative paths. If a command must run from

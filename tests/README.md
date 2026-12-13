@@ -10,13 +10,14 @@
   coverage, and reporting operations with fixed resource bounds
 - `fixtures/fuzz-regressions/`: contains only minimized, reviewed reproducers
   registered by `rust/fuzz_regressions.rs`
-- `../devops/sources/versioning.ts`: validates that committed Cargo metadata
-  stays at the `0.0.0` placeholder and applies SemVer tag versions in release CI
+- `../devops/sources/release_contract.ts`: checks that committed Cargo metadata
+  keeps the `0.0.0-dev` development version and `publish = false`, and stages
+  and packages a release tag's version in a disposable worktree
 
 Run common checks from the repository root:
 
 ```sh
-pnpm run versioning:check
+pnpm run release:check-dev
 cargo fmt --check
 tests/scripts/check-tests-rustfmt.sh
 tests/scripts/check-rust-module-size.sh

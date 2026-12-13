@@ -1,6 +1,6 @@
 [package]
 name = "aluminium-dsl-forge"
-version = "0.0.0"
+version = "0.0.0-dev"
 edition = "2024"
 rust-version = "1.100.1"
 license = "Apache-2.0"
