@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 
-use online_dsl_forge::rulepack_render::{
+use aluminium_dsl_forge::rulepack_render::{
   RulepackRenderLimits, inspect_rulepack, inspect_rulepack_inputs,
   inspect_rulepack_inputs_with_limits, render_rulepack_bundle_with_limits,
   render_rulepack_for_install_with_limits, render_text, render_text_with_limits,
 };
-use online_dsl_forge::{
+use aluminium_dsl_forge::{
   BlobFileResolver, BlobStore, FileResolver, MemoryFileResolver, RulepackActionSelector,
   RulepackException, RulepackOverride, RulepackOverrideSelector, RulepackRenderOptions,
   referenced_rulepack_files, render_rulepack_bundle, render_rulepack_for_install,
@@ -333,8 +333,8 @@ fn typed_when_rendering_contains_injection_payload_as_string_data() {
   .expect("payload should remain string data");
   let file: toml::Value = toml::from_str(&bundle.files[0].content).expect("rendered TOML parses");
   let when = file.get("when").and_then(toml::Value::as_str).unwrap();
-  let ast = online_dsl_forge::parse_expression(when).expect("rendered expression parses");
-  assert_eq!(online_dsl_forge::format_expression(&ast), when);
+  let ast = aluminium_dsl_forge::parse_expression(when).expect("rendered expression parses");
+  assert_eq!(aluminium_dsl_forge::format_expression(&ast), when);
   assert!(when.contains("\\nnext"));
 }
 
@@ -399,11 +399,11 @@ fn unknown_escapes_in_rulepack_when_expressions_are_preserved() {
   )
   .expect("unknown escapes should remain string data");
   let file: toml::Value = toml::from_str(&bundle.files[0].content).unwrap();
-  let ast = online_dsl_forge::parse_expression(file["when"].as_str().unwrap()).unwrap();
-  let online_dsl_forge::ExprKind::Binary { right, .. } = ast.kind else {
+  let ast = aluminium_dsl_forge::parse_expression(file["when"].as_str().unwrap()).unwrap();
+  let aluminium_dsl_forge::ExprKind::Binary { right, .. } = ast.kind else {
     panic!("expected equality");
   };
-  let online_dsl_forge::ExprKind::String { value } = right.kind else {
+  let aluminium_dsl_forge::ExprKind::String { value } = right.kind else {
     panic!("expected string");
   };
   assert_eq!(value, r"\{route_name}");
@@ -432,12 +432,12 @@ Request.Http.Path.matches('(^|/)\.\.(/|$)')
     .unwrap();
     let file: toml::Value = toml::from_str(&bundle.files[0].content).unwrap();
     let when = file["when"].as_str().unwrap();
-    let ast = online_dsl_forge::parse_expression(when).unwrap();
-    assert_eq!(online_dsl_forge::format_expression(&ast), when);
-    let online_dsl_forge::ExprKind::MethodCall { args, .. } = ast.kind else {
+    let ast = aluminium_dsl_forge::parse_expression(when).unwrap();
+    assert_eq!(aluminium_dsl_forge::format_expression(&ast), when);
+    let aluminium_dsl_forge::ExprKind::MethodCall { args, .. } = ast.kind else {
       panic!("expected regex call");
     };
-    let online_dsl_forge::ExprKind::String { value } = &args[0].kind else {
+    let aluminium_dsl_forge::ExprKind::String { value } = &args[0].kind else {
       panic!("expected pattern");
     };
     assert_eq!(value, r"(^|/)\.\.(/|$)");

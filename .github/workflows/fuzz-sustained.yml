@@ -48,10 +48,10 @@ jobs:
         id: corpus-restore
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # 6.1.0
         with:
-          path: ${{ runner.temp }}/online-dsl-forge-fuzz-corpus/${{ matrix.fuzz_target }}
-          key: online-dsl-forge-fuzz-${{ runner.os }}-${{ matrix.fuzz_target }}-${{ github.sha }}
+          path: ${{ runner.temp }}/aluminium-dsl-forge-fuzz-corpus/${{ matrix.fuzz_target }}
+          key: aluminium-dsl-forge-fuzz-${{ runner.os }}-${{ matrix.fuzz_target }}-${{ github.sha }}
           restore-keys: |
-            online-dsl-forge-fuzz-${{ runner.os }}-${{ matrix.fuzz_target }}-
+            aluminium-dsl-forge-fuzz-${{ runner.os }}-${{ matrix.fuzz_target }}-
 
       - name: Run fifteen-minute campaign
         id: campaign
@@ -98,17 +98,17 @@ jobs:
         if: steps.campaign.outcome == 'success' && steps.cmin.outcome == 'success'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # 6.1.0
         with:
-          path: ${{ runner.temp }}/online-dsl-forge-fuzz-corpus/${{ matrix.fuzz_target }}
-          key: online-dsl-forge-fuzz-${{ runner.os }}-${{ matrix.fuzz_target }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/aluminium-dsl-forge-fuzz-corpus/${{ matrix.fuzz_target }}
+          key: aluminium-dsl-forge-fuzz-${{ runner.os }}-${{ matrix.fuzz_target }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload coverage evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: online-dsl-forge-${{ matrix.fuzz_target }}-coverage-${{ github.run_id }}-${{ github.run_attempt }}
+          name: aluminium-dsl-forge-${{ matrix.fuzz_target }}-coverage-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             fuzz/coverage/${{ matrix.fuzz_target }}
-            ${{ runner.temp }}/online-dsl-forge-fuzz-failures/${{ matrix.fuzz_target }}/reproduction.txt
+            ${{ runner.temp }}/aluminium-dsl-forge-fuzz-failures/${{ matrix.fuzz_target }}/reproduction.txt
           if-no-files-found: ignore
           retention-days: 30
 
@@ -116,8 +116,8 @@ jobs:
         if: steps.campaign.outcome == 'success' && steps.cmin.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: online-dsl-forge-${{ matrix.fuzz_target }}-corpus-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/online-dsl-forge-fuzz-corpus/${{ matrix.fuzz_target }}
+          name: aluminium-dsl-forge-${{ matrix.fuzz_target }}-corpus-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/aluminium-dsl-forge-fuzz-corpus/${{ matrix.fuzz_target }}
           if-no-files-found: error
           retention-days: 30
 
@@ -130,10 +130,10 @@ jobs:
           steps.report.outcome != 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: online-dsl-forge-${{ matrix.fuzz_target }}-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          name: aluminium-dsl-forge-${{ matrix.fuzz_target }}-failure-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/online-dsl-forge-fuzz-artifacts/${{ matrix.fuzz_target }}
-            ${{ runner.temp }}/online-dsl-forge-fuzz-failures/${{ matrix.fuzz_target }}
+            ${{ runner.temp }}/aluminium-dsl-forge-fuzz-artifacts/${{ matrix.fuzz_target }}
+            ${{ runner.temp }}/aluminium-dsl-forge-fuzz-failures/${{ matrix.fuzz_target }}
           if-no-files-found: warn
           retention-days: 90
 

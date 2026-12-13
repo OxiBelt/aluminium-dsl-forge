@@ -2,8 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use arbitrary::{Arbitrary, Unstructured};
-use online_dsl_forge::{
+use aluminium_dsl_forge::{
   Analyzer, AstExpression, AstFormatLimits, CompileOptions, Diagnostic, DiagnosticReport,
   EvalError, EvalLimits, ExprKind, ExpressionDialect, MapRuntime, MemoryFileResolver, ParseLimits,
   Phase, RulepackRenderLimits, RulepackRenderOptions, RuntimeResourceLimits, RuntimeSchema,
@@ -13,6 +12,7 @@ use online_dsl_forge::{
   referenced_rulepack_files_with_limits, render_rulepack_bundle_with_limits,
   render_rulepack_for_install_with_limits, render_text_with_limits,
 };
+use arbitrary::{Arbitrary, Unstructured};
 use serde::Serialize;
 
 const BINDINGS_MARKER: &[u8] = b"\n---BINDINGS---\n";
@@ -31,13 +31,13 @@ pub fn exercise_dsl_expression(data: &[u8]) {
   let source = String::from_utf8_lossy(data);
   let selected_limits = parse_limits(data);
 
-  match online_dsl_forge::lexer::tokenize(&source) {
+  match aluminium_dsl_forge::lexer::tokenize(&source) {
     Ok(tokens) => {
       assert!(!tokens.is_empty(), "successful lexing must emit EOF");
       assert!(
         matches!(
           tokens.last().map(|token| &token.kind),
-          Some(online_dsl_forge::lexer::TokenKind::Eof)
+          Some(aluminium_dsl_forge::lexer::TokenKind::Eof)
         ),
         "successful lexing must end with EOF"
       );
@@ -54,12 +54,12 @@ pub fn exercise_dsl_expression(data: &[u8]) {
     Err(diagnostics) => validate_diagnostics(&diagnostics, &source),
   }
 
-  match online_dsl_forge::lexer::tokenize_with_limits(&source, selected_limits) {
+  match aluminium_dsl_forge::lexer::tokenize_with_limits(&source, selected_limits) {
     Ok(tokens) => {
       assert!(
         matches!(
           tokens.last().map(|token| &token.kind),
-          Some(online_dsl_forge::lexer::TokenKind::Eof)
+          Some(aluminium_dsl_forge::lexer::TokenKind::Eof)
         ),
         "bounded successful lexing must end with EOF"
       );
@@ -464,8 +464,8 @@ fn exercise_selected_analysis(ast: &AstExpression, source: &str, selectors: &[u8
 }
 
 fn compare_compile_results(
-  first: Result<online_dsl_forge::CompiledExpression, DiagnosticReport>,
-  second: Result<online_dsl_forge::CompiledExpression, DiagnosticReport>,
+  first: Result<aluminium_dsl_forge::CompiledExpression, DiagnosticReport>,
+  second: Result<aluminium_dsl_forge::CompiledExpression, DiagnosticReport>,
   runtime: &MapRuntime,
   limits: EvalLimits,
   resource_limits: RuntimeResourceLimits,

@@ -1,4 +1,4 @@
-name: Check online-dsl-forge
+name: Check aluminium-dsl-forge
 
 on:
   push:
@@ -135,17 +135,17 @@ jobs:
 
       - name: Run bounded smoke target
         env:
-          ONLINE_DSL_FORGE_FUZZ_PROFILE: ${{ matrix.fuzz_profile.name }}
+          ALUMINIUM_DSL_FORGE_FUZZ_PROFILE: ${{ matrix.fuzz_profile.name }}
         run: tests/scripts/run-fuzz-target.sh smoke ${{ matrix.fuzz_target }}
 
       - name: Upload fuzz failure evidence
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: online-dsl-forge-${{ matrix.fuzz_profile.name }}-${{ matrix.fuzz_target }}-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          name: aluminium-dsl-forge-${{ matrix.fuzz_profile.name }}-${{ matrix.fuzz_target }}-failure-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/online-dsl-forge-fuzz-artifacts/${{ matrix.fuzz_target }}
-            ${{ runner.temp }}/online-dsl-forge-fuzz-failures/${{ matrix.fuzz_target }}
+            ${{ runner.temp }}/aluminium-dsl-forge-fuzz-artifacts/${{ matrix.fuzz_target }}
+            ${{ runner.temp }}/aluminium-dsl-forge-fuzz-failures/${{ matrix.fuzz_target }}
           if-no-files-found: ignore
           retention-days: 90
 

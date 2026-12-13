@@ -2,7 +2,7 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 
 fn cli() -> Command {
-  Command::new(env!("CARGO_BIN_EXE_online-dsl-forgectl"))
+  Command::new(env!("CARGO_BIN_EXE_aluminium-dsl-forgectl"))
 }
 
 #[test]

@@ -1,4 +1,4 @@
-name: Release online-dsl-forge
+name: Release aluminium-dsl-forge
 
 on:
   release:
@@ -46,7 +46,7 @@ jobs:
       - name: Apply release version
         run: pnpm run versioning:release
         env:
-          ONLINE_DSL_FORGE_RELEASE_REF: ${{ github.ref }}
+          ALUMINIUM_DSL_FORGE_RELEASE_REF: ${{ github.ref }}
 
       - name: Cargo fmt
         run: cargo fmt --check
@@ -192,13 +192,13 @@ jobs:
 
           lockfile = lockfile_path.read_text()
           next_lockfile = re.sub(
-              r'(?m)(^\[\[package\]\]\nname = "online-dsl-forge"\nversion = ")0\.0\.0(")',
+              r'(?m)(^\[\[package\]\]\nname = "aluminium-dsl-forge"\nversion = ")0\.0\.0(")',
               rf'\g<1>{version}\2',
               lockfile,
               count=1,
           )
           if next_lockfile == lockfile:
-              raise SystemExit('Cargo.lock must contain online-dsl-forge version = "0.0.0"')
+              raise SystemExit('Cargo.lock must contain aluminium-dsl-forge version = "0.0.0"')
 
           lockfile_path.write_text(next_lockfile)
           PY

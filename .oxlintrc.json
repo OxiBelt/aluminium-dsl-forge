@@ -12,8 +12,8 @@
     "typeAware": true
   },
   "rules": {
-    "online-dsl-forge/no-semicolons": "error",
-    "online-dsl-forge/single-quotes": "error"
+    "aluminium-dsl-forge/no-semicolons": "error",
+    "aluminium-dsl-forge/single-quotes": "error"
   },
   "overrides": [
     {

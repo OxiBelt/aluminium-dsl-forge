@@ -31,7 +31,7 @@ fail() {
 readonly mode="$1"
 readonly target="$2"
 readonly duration_seconds="${3:-900}"
-readonly fuzz_profile="${ONLINE_DSL_FORGE_FUZZ_PROFILE:-asan}"
+readonly fuzz_profile="${ALUMINIUM_DSL_FORGE_FUZZ_PROFILE:-asan}"
 
 case "$mode" in
   smoke|campaign|cmin|coverage|minimize|report) ;;
@@ -48,7 +48,7 @@ case "$fuzz_profile" in
     fuzz_toolchain="$FUZZ_STABLE_TOOLCHAIN"
     fuzz_sanitizer="none"
     ;;
-  *) fail "ONLINE_DSL_FORGE_FUZZ_PROFILE must be one of: asan, stable" ;;
+  *) fail "ALUMINIUM_DSL_FORGE_FUZZ_PROFILE must be one of: asan, stable" ;;
 esac
 readonly fuzz_toolchain
 readonly fuzz_sanitizer
@@ -133,9 +133,9 @@ mkdir -p -- "$runner_temp_base"
   || fail "RUNNER_TEMP must be a real directory"
 runner_temp="$(cd -- "$runner_temp_base" && pwd -P)"
 readonly runner_temp
-readonly persistent_corpus="$runner_temp/online-dsl-forge-fuzz-corpus/$target"
-readonly artifact_dir="$runner_temp/online-dsl-forge-fuzz-artifacts/$target"
-readonly failure_dir="$runner_temp/online-dsl-forge-fuzz-failures/$target"
+readonly persistent_corpus="$runner_temp/aluminium-dsl-forge-fuzz-corpus/$target"
+readonly artifact_dir="$runner_temp/aluminium-dsl-forge-fuzz-artifacts/$target"
+readonly failure_dir="$runner_temp/aluminium-dsl-forge-fuzz-failures/$target"
 
 assert_no_symlinks() {
   local directory="$1"
@@ -245,10 +245,10 @@ case "$mode" in
       unset ASAN_OPTIONS LSAN_OPTIONS
     fi
     validate_seed_corpus
-    temporary_corpus="$(mktemp -d "$runner_temp/online-dsl-forge-fuzz-${target}.XXXXXXXX")"
+    temporary_corpus="$(mktemp -d "$runner_temp/aluminium-dsl-forge-fuzz-${target}.XXXXXXXX")"
     cleanup_temporary_corpus() {
       case "$temporary_corpus" in
-        "$runner_temp/online-dsl-forge-fuzz-$target."????????)
+        "$runner_temp/aluminium-dsl-forge-fuzz-$target."????????)
           [[ ! -e "$temporary_corpus" || -d "$temporary_corpus" && ! -L "$temporary_corpus" ]] \
             || fail "refusing to clean an unexpected temporary corpus path"
           rm -rf -- "$temporary_corpus"
@@ -286,13 +286,13 @@ case "$mode" in
   cmin)
     configure_sanitizer_environment 1
     validate_working_corpus "$persistent_corpus"
-    cmin_staging="$(mktemp -d "$runner_temp/online-dsl-forge-cmin-${target}.XXXXXXXX")"
-    cmin_backup="$(mktemp -d "$runner_temp/online-dsl-forge-backup-${target}.XXXXXXXX")"
+    cmin_staging="$(mktemp -d "$runner_temp/aluminium-dsl-forge-cmin-${target}.XXXXXXXX")"
+    cmin_backup="$(mktemp -d "$runner_temp/aluminium-dsl-forge-backup-${target}.XXXXXXXX")"
     cleanup_cmin() {
       for directory in "$cmin_staging" "$cmin_backup"; do
         case "$directory" in
-          "$runner_temp/online-dsl-forge-cmin-$target."????????|\
-          "$runner_temp/online-dsl-forge-backup-$target."????????)
+          "$runner_temp/aluminium-dsl-forge-cmin-$target."????????|\
+          "$runner_temp/aluminium-dsl-forge-backup-$target."????????)
             [[ ! -e "$directory" || -d "$directory" && ! -L "$directory" ]] \
               || fail "refusing to clean an unexpected corpus path"
             rm -rf -- "$directory"
@@ -378,7 +378,7 @@ case "$mode" in
       echo "timeout_seconds=$FUZZ_TIMEOUT_SECONDS"
       echo "rss_limit_mb=$FUZZ_RSS_LIMIT_MB"
       echo "malloc_limit_mb=$FUZZ_MALLOC_LIMIT_MB"
-      echo "reproduce=ONLINE_DSL_FORGE_FUZZ_PROFILE=asan tests/scripts/run-fuzz-target.sh campaign $target $duration_seconds"
+      echo "reproduce=ALUMINIUM_DSL_FORGE_FUZZ_PROFILE=asan tests/scripts/run-fuzz-target.sh campaign $target $duration_seconds"
       if [[ -d "$persistent_corpus" ]]; then
         read -r corpus_files corpus_bytes < <(directory_stats "$persistent_corpus")
         echo "corpus_files=$corpus_files"

@@ -1,13 +1,13 @@
 use std::collections::BTreeMap;
 
-use online_dsl_forge::sema::{
+use aluminium_dsl_forge::sema::{
   Analyzer, BodyAccess, BodyNeedSummary, BodyTarget, CapabilityKind, CapabilityMeta,
   CapabilityTicket, CostModel, ExpressionDialect, ExpressionFunctionLimits, ExpressionFunctionMode,
   ExpressionFunctionScope, Phase, RegexAdmissionLimits, RegexFlavor, RegexPolicy, RuntimeSchema,
   SecurityProfile, VerifiedExprKindRef,
 };
-use online_dsl_forge::{AstExpression, ExprKind, SourceSpan, UnaryOp, parse_expression};
-use online_dsl_forge::{EvalLimits, MapRuntime, Value, default_registry, evaluate_verified};
+use aluminium_dsl_forge::{AstExpression, ExprKind, SourceSpan, UnaryOp, parse_expression};
+use aluminium_dsl_forge::{EvalLimits, MapRuntime, Value, default_registry, evaluate_verified};
 
 #[test]
 fn sema_compiles_to_verified_program() {

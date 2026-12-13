@@ -1,5 +1,5 @@
 [package]
-name = "online-dsl-forge-fuzz"
+name = "aluminium-dsl-forge-fuzz"
 version = "0.0.0"
 edition = "2024"
 publish = false
@@ -10,7 +10,7 @@ cargo-fuzz = true
 [dependencies]
 arbitrary = "1.5.0"
 libfuzzer-sys = "0.4.13"
-online-dsl-forge = { path = "../source" }
+aluminium-dsl-forge = { path = "../source" }
 serde = "1.0.230"
 serde_json = { version = "1.0.157", features = ["arbitrary_precision", "float_roundtrip"] }
 
