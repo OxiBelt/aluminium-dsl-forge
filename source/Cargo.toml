@@ -2,7 +2,7 @@
 name = "online-dsl-forge"
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.99.1"
+rust-version = "1.100.1"
 license = "Apache-2.0"
 description = "A bounded parser and runtime for in-memory DSL expressions."
 repository = "https://github.com/OxiBelt/online-dsl-forge"
@@ -10,14 +10,14 @@ readme = "README.md"
 publish = false
 
 [dependencies]
-regex = "1.13.1"
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = { version = "1.0.154", features = ["arbitrary_precision", "float_roundtrip"] }
-toml = "1.2.1"
+regex = "1.13.2"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["arbitrary_precision", "float_roundtrip"] }
+toml = "1.2.3"
 
 [dev-dependencies]
 arbitrary = "1.5.0"
-serde-saphyr = { version = "2.1.1", default-features = false, features = ["deserialize"] }
+serde-saphyr = { version = "3.0.0", default-features = false, features = ["deserialize"] }
 
 [[bin]]
 name = "online-dsl-forgectl"
