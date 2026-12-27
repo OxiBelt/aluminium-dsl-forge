@@ -3,6 +3,18 @@ use std::time::{Duration, Instant};
 
 use aluminium_dsl_forge::{ParseLimits, parse_expression, parse_expression_with_limits};
 
+mod fuzz_parser_nesting;
+
+#[test]
+fn parser_survives_one_mib_worker_stack() {
+  run_worker(1024 * 1024);
+}
+
+#[test]
+fn parser_survives_sixteen_mib_worker_stack() {
+  run_worker(16 * 1024 * 1024);
+}
+
 #[test]
 fn parser_survives_explicit_worker_stack() {
   run_worker(2 * 1024 * 1024);
@@ -45,7 +57,10 @@ fn parser_stack_worker() {
   assert!([1024 * 1024, 2 * 1024 * 1024, 16 * 1024 * 1024].contains(&stack));
   std::thread::Builder::new()
     .stack_size(stack)
-    .spawn(core_cases)
+    .spawn(|| {
+      core_cases();
+      generated_cases();
+    })
     .unwrap()
     .join()
     .unwrap();
@@ -117,4 +132,48 @@ fn core_cases() {
     &format!("{}true,]", "[".repeat(256)),
     Some("expected expression"),
   );
+}
+
+fn generated_cases() {
+  check(
+    include_str!("../fixtures/fuzz-regressions/dsl_expression/debug-worker-nesting.dsl"),
+    None,
+  );
+  for depth in 0..12 {
+    for family in 0..7 {
+      for offset in [0, 3] {
+        fuzz_parser_nesting::exercise(&[depth, family, offset]);
+      }
+    }
+  }
+  for source in [
+    "['é([])', 'a\\q', '\\\\']",
+    "-1--2",
+    "f([true],a.m()).x",
+    "true || false && !true",
+  ] {
+    check(source, None);
+  }
+  for (open, close) in [("[", "]"), ("f(", ")")] {
+    let source = format!("{open}{}{close}", vec!["true"; 512].join(","));
+    check(&source, None);
+    for bound in [0, 511, 512, 513] {
+      let parsed = parse_expression_with_limits(
+        &source,
+        ParseLimits {
+          max_collection_items: bound,
+          ..ParseLimits::default()
+        },
+      );
+      assert_eq!(parsed.is_ok(), bound >= 512);
+    }
+    let malformed = format!("{open}{},)", vec!["true"; 512].join(","));
+    check(&malformed, Some("expected expression"));
+  }
+  for depth in [1, 40, 255, 256] {
+    check(
+      &format!("{}'é'{}]", "(".repeat(depth), ")".repeat(depth - 1)),
+      Some("expected closing parenthesis"),
+    );
+  }
 }

@@ -45,6 +45,25 @@ float parser. Selector-derived `ParseLimits` and `AstFormatLimits` also drive
 the explicit fallible entry points through zero, exact-boundary, and rejection
 paths.
 
+The first three input bytes additionally select a bounded generated nesting
+check: one of twelve depths (`0`, `1`, `40`, `41`, `42`, `62`, `63`, `254`,
+`255`, `256`, `257`, `300`), a wrapper family, and a mixed-family offset.
+The original bytes are still passed unchanged to the existing lexer/parser
+checks. Generated expressions are smaller than 2 KiB and exercise grouping,
+arrays, function/method arguments, and both unary operators. Logical nesting
+and serialized AST depth have separate expected success/error boundaries.
+
+`tests/rust/parser_stack.rs` also runs this generator, malformed-input cleanup,
+wide collections, and the reviewed debug reproducer on explicit 1, 2, and
+16 MiB worker stacks inside child processes. CI runs that suite in unoptimized
+`dev` and optimized `release` profiles. Child processes remove `RUST_MIN_STACK`,
+discard output, and have a parent-enforced timeout; an abort cannot terminate
+the parent test runner. Optimized fuzz smoke does not replace these debug tests.
+The `debug-worker-nesting.dsl` fixture was reduced within the balanced-parenthesis
+family to 141 levels on the original Rust `1.100.1` Linux debug build with a
+2 MiB worker; 140 levels were the noncrashing neighboring control. This threshold
+is evidence for that build, not a portable limit or a globally shortest input.
+
 ### `expression_pipeline`
 
 The first seven bytes select semantic profiles, compile options, and bounded

@@ -14,6 +14,10 @@ struct Regression {
 /// instead of silently entering the tree.
 const REGISTERED_FIXTURES: &[Regression] = &[
   Regression {
+    path: "dsl_expression/debug-worker-nesting.dsl",
+    target: "dsl_expression",
+  },
+  Regression {
     path: "dsl_expression/ast-json-depth-limit.dsl",
     target: "dsl_expression",
   },
