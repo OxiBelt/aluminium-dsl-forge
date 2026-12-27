@@ -147,6 +147,24 @@ jobs:
       - name: Cargo test
         run: cargo test --all-features --locked
 
+  parser-stack:
+    name: Parser worker stacks (${{ matrix.profile }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [dev, release]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install 1.100.1 --profile minimal
+      - name: Check explicit worker stacks in subprocesses
+        run: cargo +1.100.1 test --profile ${{ matrix.profile }} --all-features --locked --test parser_stack
+
   fuzz-smoke:
     name: Fuzz smoke (${{ matrix.fuzz_profile.name }}, ${{ matrix.fuzz_target }})
     runs-on: ubuntu-latest

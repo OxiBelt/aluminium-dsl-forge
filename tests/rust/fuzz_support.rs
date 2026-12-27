@@ -18,6 +18,9 @@ use serde::Serialize;
 #[path = "fuzz_callframe.rs"]
 mod fuzz_callframe;
 
+#[path = "fuzz_parser_nesting.rs"]
+mod fuzz_parser_nesting;
+
 const BINDINGS_MARKER: &[u8] = b"\n---BINDINGS---\n";
 const FILES_MARKER: &[u8] = b"\n---FILES---\n";
 
@@ -31,6 +34,7 @@ pub fn exercise_target(target: &str, data: &[u8]) {
 }
 
 pub fn exercise_dsl_expression(data: &[u8]) {
+  fuzz_parser_nesting::exercise(data);
   let source = String::from_utf8_lossy(data);
   let selected_limits = parse_limits(data);
 
