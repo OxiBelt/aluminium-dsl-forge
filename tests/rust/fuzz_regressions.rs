@@ -26,6 +26,10 @@ const REGISTERED_FIXTURES: &[Regression] = &[
     target: "dsl_expression",
   },
   Regression {
+    path: "expression_pipeline/callframe-variable-isolation.input",
+    target: "expression_pipeline",
+  },
+  Regression {
     path: "expression_pipeline/regex-cache-deduplication.input",
     target: "expression_pipeline",
   },
