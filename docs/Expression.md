@@ -165,6 +165,28 @@ The CLI evaluation command registers a small default runtime:
 
 Host applications may provide different registries through the Rust API.
 
+## Expression Function Variables
+
+In `ExpressionFunctionMode::CallFrame`, each expression function can read its
+own parameters and host global variables. A parameter declared by a caller is
+not visible in a nested function unless passed explicitly. For example, with
+host `role = "guest"`, `policy_check() = role == "admin"`, and
+`apply(role) = policy_check()`, evaluating `apply("admin")` returns `false`.
+These function definitions describe host schema registration, not DSL
+declaration syntax.
+
+A function's own parameter may shadow a host global. To forward a caller's
+value, define `check(role) = role == "admin"` and call `check(role)` from the
+caller. Arguments are evaluated in the caller's scope exactly once before the
+callee's parameters are bound. On return, the caller's parameters are restored.
+Existing code relying on implicit access to caller parameters must use this
+explicit argument form.
+
+The default `Inline` mode retains substitution semantics: a parameter used
+multiple times may evaluate its argument multiple times, and an unused
+argument may not be evaluated. As a result, argument errors and host callback
+effects can differ between the two modes.
+
 ## OxiRule Compatibility
 
 Hosts that embed OxiBelt-style OxiRule expressions should parse with the normal

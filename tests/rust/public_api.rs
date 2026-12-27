@@ -976,6 +976,97 @@ fn evaluate_verified_accepts_analyzer_output() {
 }
 
 #[test]
+fn expression_function_call_frame_isolates_host_policy_variables() {
+  let runtime = MapRuntime::new(
+    BTreeMap::from([("role".to_string(), Value::String("guest".to_string()))]),
+    aluminium_dsl_forge::default_registry(),
+  );
+  let mut schema = runtime.schema();
+  schema.add_expression_function(
+    "policy_check",
+    std::iter::empty::<&str>(),
+    parse_expression("role == 'admin'").unwrap(),
+  );
+  schema.add_expression_function(
+    "middle",
+    std::iter::empty::<&str>(),
+    parse_expression("policy_check()").unwrap(),
+  );
+  schema.add_local_expression_function("apply", ["role"], parse_expression("middle()").unwrap());
+  schema.add_expression_function(
+    "policy_with_arg",
+    ["ignored"],
+    parse_expression("role == 'admin'").unwrap(),
+  );
+  schema.add_local_expression_function(
+    "apply_nonempty",
+    ["role"],
+    parse_expression("policy_with_arg(0)").unwrap(),
+  );
+
+  for mode in [
+    ExpressionFunctionMode::Inline,
+    ExpressionFunctionMode::CallFrame,
+  ] {
+    for source in [
+      "policy_check()",
+      "apply('guest')",
+      "apply('admin')",
+      "apply_nonempty('admin')",
+    ] {
+      let ast = parse_expression(source).unwrap();
+      let verified = Analyzer::new(SecurityProfile::generic_safe())
+        .with_expression_function_mode(mode)
+        .analyze(&ast, &schema)
+        .unwrap();
+      assert_eq!(
+        evaluate_verified(&verified, &runtime, EvalLimits::default()).unwrap(),
+        Value::Bool(false),
+        "{mode:?}: {source} must use the host role across function boundaries"
+      );
+    }
+  }
+}
+
+#[test]
+fn expression_function_call_frame_forwards_arguments_and_restores_locals() {
+  let runtime = MapRuntime::new(
+    BTreeMap::from([("role".to_string(), Value::String("guest".to_string()))]),
+    aluminium_dsl_forge::default_registry(),
+  );
+  let mut schema = runtime.schema();
+  schema.add_expression_function("identity", ["role"], parse_expression("role").unwrap());
+  schema.add_expression_function(
+    "forward",
+    ["role"],
+    parse_expression("[identity(role), role, identity('sibling'), role]").unwrap(),
+  );
+  let ast = parse_expression("[forward('admin'), identity('other'), role]").unwrap();
+  for mode in [
+    ExpressionFunctionMode::Inline,
+    ExpressionFunctionMode::CallFrame,
+  ] {
+    let verified = Analyzer::new(SecurityProfile::generic_safe())
+      .with_expression_function_mode(mode)
+      .analyze(&ast, &schema)
+      .unwrap();
+    assert_eq!(
+      evaluate_verified(&verified, &runtime, EvalLimits::default()).unwrap(),
+      Value::Array(vec![
+        Value::Array(
+          ["admin", "admin", "sibling", "admin"]
+            .map(|value| Value::String(value.to_string()))
+            .to_vec()
+        ),
+        Value::String("other".to_string()),
+        Value::String("guest".to_string()),
+      ]),
+      "{mode:?}: explicit parameters shadow globals only inside their own call"
+    );
+  }
+}
+
+#[test]
 fn expression_function_call_frame_evaluates_arguments_once() {
   let ast = parse_expression("same(next())").expect("expression should parse");
   let same = parse_expression("value == value").expect("function should parse");
