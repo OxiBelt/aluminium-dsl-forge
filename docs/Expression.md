@@ -153,6 +153,19 @@ Precedence from highest to lowest:
 integer or floating-point overflow, non-finite results, division by zero, or
 remainder by zero.
 
+## Nesting Limits
+
+Parsing accepts at most 256 logical levels of parentheses, unary operators,
+array elements, and function/method arguments, counted together. Exceeding this
+budget returns `parse recursion depth limit exceeded`. Parsing uses bounded
+explicit frames rather than input-dependent native recursion in both debug and
+release builds.
+
+The AST serialization depth budget also applies: deeply nested arrays or calls
+can return `AST depth limit exceeded` below the logical nesting limit. Grouping
+parentheses do not add AST nodes. Existing source, token, scalar, node, and
+collection budgets continue to apply through `ParseLimits`.
+
 ## Built-In CLI Runtime
 
 The CLI evaluation command registers a small default runtime:

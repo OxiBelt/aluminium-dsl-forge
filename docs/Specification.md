@@ -43,7 +43,7 @@ mutation, callbacks, async execution, external I/O, or arbitrary scripting.
 
 ## Parser and AST
 
-The parser module contains the handwritten recursive-descent parser. It
+The parser module contains a handwritten parser with bounded explicit frames. It
 produces a public AST where every node carries a byte span into the original
 source text.
 
@@ -78,8 +78,14 @@ decoded scalar, AST node, diagnostic, or array/call item. Limits are inclusive.
 | `max_ast_nodes` | 65,536 |
 | `max_collection_items` | 65,536 per array or argument list |
 
-Parsing also enforces an internal recursion-depth budget for nested
-expressions and reports a diagnostic instead of exhausting the host stack.
+Parsing uses an iterative control loop for nested expressions, with a logical
+nesting budget of 256 and a bounded heap frame stack. Parentheses, unary
+operators, arrays, and function/method arguments do not grow the native call
+stack with input depth. The existing `parse recursion depth limit exceeded`
+diagnostic is retained for logical nesting above that budget. Partial ASTs
+remain subject to the AST depth budget during construction and error cleanup.
+Subprocess regressions exercise unoptimized parsing on explicit 2 MiB worker
+stacks independently of the test suite's `RUST_MIN_STACK` setting.
 
 Parser-produced ASTs also stay below the default `serde_json` container-depth
 limit so every successful parse can be serialized and deserialized with the
