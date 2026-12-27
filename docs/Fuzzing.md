@@ -53,6 +53,25 @@ evaluation limits. The remaining expression can be followed by
 and evaluation plus WAF and OxiRule semantic configurations. It never installs
 external callbacks or performs I/O.
 
+The same seven selectors also generate a separate scope check before parsing
+the textual payload, so malformed or empty text still exercises expression
+functions. Bytes select the global name, host boolean, caller boolean, one to
+four wrapper layers, leaf parameter/negation flags, empty-frame flags, and
+parameter-name collision flags, respectively. Missing selector bytes are zero.
+Generation admits at most seven acyclic functions, five nested calls, one
+boolean parameter per function, and fixed identifiers of at most 13 bytes.
+
+Changing caller parameter values or renaming colliding parameters must leave
+the leaf's host global reference unchanged. A separate explicit forwarding
+call must retain its argument, and sibling calls must restore the host scope.
+Only these small, pure, total boolean programs are compared between `Inline`
+and `CallFrame`; default evaluation budgets are ample for the generated graph.
+This does not assert equivalence for callbacks, argument errors, or unused
+arguments. The ordinary argument-evaluated-once regression remains separate.
+The empty `callframe-variable-isolation.input` regression uses default
+selectors and reproduces the original scope leak before the fix; reviewed
+seeds additionally exercise deeper empty and nonempty frames.
+
 Successful analysis must retain the parsed AST, remain within static profile
 bounds, and keep capability tickets, metadata, and precompiled regex literals
 aligned. Regex literals retain every admitted source occurrence, while the
