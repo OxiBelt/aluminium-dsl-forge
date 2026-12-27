@@ -530,3 +530,14 @@ fn arbitrary_ast_formatter_rejects_non_finite_floats() {
     assert_eq!(format_expression(&expression), "");
   }
 }
+
+// Recorded from the recursive parser at 2d49ffa; preserve ASTs, spans, and diagnostics.
+#[test]
+fn parser_preserves_recursive_parser_compatibility_snapshots() {
+  for line in include_str!("../fixtures/parser-compatibility.jsonl").lines() {
+    let fixture: serde_json::Value = serde_json::from_str(line).unwrap();
+    let source = fixture["source"].as_str().unwrap();
+    let actual = serde_json::to_value(parse_expression(source)).unwrap();
+    assert_eq!(actual, fixture["result"], "{source}");
+  }
+}

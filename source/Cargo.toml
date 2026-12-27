@@ -32,6 +32,10 @@ name = "parser_api"
 path = "../tests/rust/parser_api.rs"
 
 [[test]]
+name = "parser_stack"
+path = "../tests/rust/parser_stack.rs"
+
+[[test]]
 name = "sema_api"
 path = "../tests/rust/sema_api.rs"
 
