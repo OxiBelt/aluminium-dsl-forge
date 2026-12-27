@@ -251,7 +251,8 @@ impl EvalState<'_> {
   }
 
   fn local_value(&self, name: &str) -> Option<&Value> {
-    self.locals.iter().rev().find_map(|locals| locals.get(name))
+    // Caller locals are available only through explicitly evaluated arguments.
+    self.locals.last().and_then(|locals| locals.get(name))
   }
 
   fn eval_member(

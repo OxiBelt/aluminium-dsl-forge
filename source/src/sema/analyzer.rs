@@ -652,11 +652,11 @@ impl<'a> AnalyzeState<'a> {
   }
 
   fn local_binding(&self, name: &str) -> Option<&LocalBinding> {
+    // A function body cannot inherit its caller's parameter bindings.
     self
       .local_bindings
-      .iter()
-      .rev()
-      .find_map(|bindings| bindings.get(name))
+      .last()
+      .and_then(|bindings| bindings.get(name))
   }
 
   fn validate_call(

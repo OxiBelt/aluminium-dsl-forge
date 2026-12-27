@@ -4,7 +4,7 @@ use aluminium_dsl_forge::sema::{
   Analyzer, BodyAccess, BodyNeedSummary, BodyTarget, CapabilityKind, CapabilityMeta,
   CapabilityTicket, CostModel, ExpressionDialect, ExpressionFunctionLimits, ExpressionFunctionMode,
   ExpressionFunctionScope, Phase, RegexAdmissionLimits, RegexFlavor, RegexPolicy, RuntimeSchema,
-  SecurityProfile, VerifiedExprKindRef,
+  SecurityProfile, VariableMeta, VerifiedExprKindRef,
 };
 use aluminium_dsl_forge::{AstExpression, ExprKind, SourceSpan, UnaryOp, parse_expression};
 use aluminium_dsl_forge::{EvalLimits, MapRuntime, Value, default_registry, evaluate_verified};
@@ -846,6 +846,102 @@ fn stream_payload_need_is_tracked_separately() {
   assert_eq!(verified.body_need().request, BodyAccess::None);
   assert_eq!(verified.body_need().response, BodyAccess::None);
   assert_eq!(verified.body_need().stream, BodyAccess::PrefixBytes);
+}
+
+#[test]
+fn expression_function_call_frame_rejects_implicit_caller_variables() {
+  let mut schema = RuntimeSchema::new();
+  schema.add_expression_function(
+    "read_missing",
+    std::iter::empty::<&str>(),
+    parse_expression("caller_only").unwrap(),
+  );
+  schema.add_expression_function(
+    "outer",
+    ["caller_only"],
+    parse_expression("read_missing()").unwrap(),
+  );
+  let ast = parse_expression("outer(true)").unwrap();
+  for mode in [
+    ExpressionFunctionMode::Inline,
+    ExpressionFunctionMode::CallFrame,
+  ] {
+    let error = Analyzer::new(SecurityProfile::generic_safe())
+      .with_expression_function_mode(mode)
+      .analyze(&ast, &schema)
+      .expect_err("a caller parameter must not declare a variable in the callee");
+    assert!(error.to_string().contains("unknown variable caller_only"));
+  }
+}
+
+#[test]
+fn expression_function_call_frame_preserves_host_variable_phase_checks() {
+  let mut schema = RuntimeSchema::new();
+  schema.add_variable_meta(VariableMeta::new("response_only").with_phases([Phase::Response]));
+  schema.add_expression_function(
+    "uses_response",
+    std::iter::empty::<&str>(),
+    parse_expression("response_only == 200").unwrap(),
+  );
+  schema.add_expression_function(
+    "outer",
+    ["response_only"],
+    parse_expression("uses_response()").unwrap(),
+  );
+  let ast = parse_expression("outer(200)").unwrap();
+  for mode in [
+    ExpressionFunctionMode::Inline,
+    ExpressionFunctionMode::CallFrame,
+  ] {
+    let error = Analyzer::new(SecurityProfile::waf_request())
+      .with_expression_function_mode(mode)
+      .analyze(&ast, &schema)
+      .expect_err("caller locals must not bypass a host variable's phase restriction");
+    assert!(
+      error
+        .to_string()
+        .contains("variable response_only is unavailable in Request phase")
+    );
+  }
+}
+
+#[test]
+fn expression_function_call_frame_preserves_host_body_need() {
+  let mut schema = RuntimeSchema::new();
+  schema
+    .add_variable("payload")
+    .add_body_path(["payload"], BodyTarget::Request, BodyAccess::PrefixBytes)
+    .add_method("contains", 1);
+  schema.add_expression_function(
+    "has_secret",
+    std::iter::empty::<&str>(),
+    parse_expression("payload.contains('secret')").unwrap(),
+  );
+  schema.add_expression_function(
+    "outer",
+    ["payload"],
+    parse_expression("has_secret()").unwrap(),
+  );
+  let ast = parse_expression("outer('shadow')").unwrap();
+  for mode in [
+    ExpressionFunctionMode::Inline,
+    ExpressionFunctionMode::CallFrame,
+  ] {
+    let verified = Analyzer::new(SecurityProfile::waf_request())
+      .with_expression_function_mode(mode)
+      .analyze(&ast, &schema)
+      .expect("host body access must retain its origin despite caller name collisions");
+    assert_eq!(verified.body_need().request, BodyAccess::PrefixBytes);
+    let error = Analyzer::new(SecurityProfile::generic_safe().deny_body_access())
+      .with_expression_function_mode(mode)
+      .analyze(&ast, &schema)
+      .expect_err("the generic profile must still deny host body access");
+    assert!(
+      error
+        .to_string()
+        .contains("body access limit exceeded by profile")
+    );
+  }
 }
 
 #[test]

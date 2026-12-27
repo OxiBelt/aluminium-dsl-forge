@@ -185,6 +185,16 @@ OxiRule compatibility, where function arguments are evaluated once and body
 origin inference still has to propagate through parameters such as
 `has_secret(Request.Body)`.
 
+In call-frame mode, a function body resolves identifiers against only its own
+parameter frame, then the host's global variables. Caller frames are not an
+implicit environment, including when the callee has no parameters. An explicit
+parameter can shadow a host variable inside that function. Arguments are
+analyzed and evaluated in the caller's scope before the callee frame is pushed;
+returning from a call restores the caller's frame. Unbound names still undergo
+the host schema's unknown-variable, phase, and body-access checks. Code that
+previously relied on implicit access to caller parameters must pass those
+values explicitly.
+
 Expression-function registration validates each function name, parameter list,
 and body before retaining or replacing it. `ExpressionFunctionLimits` bounds
 the complete schema with these defaults:
