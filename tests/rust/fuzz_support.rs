@@ -15,6 +15,9 @@ use aluminium_dsl_forge::{
 use arbitrary::{Arbitrary, Unstructured};
 use serde::Serialize;
 
+#[path = "fuzz_numeric_order.rs"]
+mod fuzz_numeric_order;
+
 #[path = "fuzz_body_access.rs"]
 mod fuzz_body_access;
 
@@ -124,6 +127,7 @@ pub fn exercise_expression_pipeline(data: &[u8]) {
   // Keep generated scope coverage even when the textual payload cannot parse.
   fuzz_callframe::exercise_variable_isolation(&selectors);
   fuzz_body_access::exercise(&selectors);
+  fuzz_numeric_order::exercise(data);
   let (source_bytes, bindings_bytes) = split_once(payload, BINDINGS_MARKER);
   let source = String::from_utf8_lossy(source_bytes);
   let bindings = bindings_bytes

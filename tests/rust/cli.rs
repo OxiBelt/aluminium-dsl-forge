@@ -99,3 +99,40 @@ fn cli_rejects_unsigned_json_integers_outside_i64() {
 fn stderr(output: &std::process::Output) -> String {
   String::from_utf8(output.stderr.clone()).unwrap_or_else(|_| "<non-utf8 stderr>".to_string())
 }
+
+#[test]
+fn cli_compares_large_json_integer_thresholds_exactly() {
+  for (expression, bindings, expected) in [
+    (
+      "amount <= 9007199254740992",
+      r#"{"amount":9007199254740993}"#,
+      "false",
+    ),
+    (
+      "amount > 9007199254740992.0",
+      r#"{"amount":9007199254740993}"#,
+      "true",
+    ),
+    (
+      "amount < -9007199254740992.0",
+      r#"{"amount":-9007199254740993}"#,
+      "true",
+    ),
+    (
+      "amount < 9223372036854775808.0",
+      r#"{"amount":9223372036854775807}"#,
+      "true",
+    ),
+  ] {
+    let output = cli()
+      .args(["eval", expression, "--bindings", bindings])
+      .output()
+      .expect("CLI should run");
+    assert!(output.status.success(), "stderr: {}", stderr(&output));
+    assert_eq!(
+      String::from_utf8(output.stdout).expect("UTF-8").trim(),
+      expected,
+      "{expression}"
+    );
+  }
+}
