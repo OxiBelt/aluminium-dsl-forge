@@ -7,6 +7,8 @@ as the notes of its GitHub release. See
 
 ## Unreleased
 
+## 0.4.1
+
 - Isolate expression function parameters in `CallFrame` mode. Nested functions
   see their own parameters and host globals. Pass caller parameters explicitly
   to functions that need them.
