@@ -35,7 +35,6 @@ be committed.
 | `tests/scripts/` | Check orchestration. | Local or CI test flows change. |
 | `docs/` | Technical specifications and references. | User-visible syntax, APIs, compatibility, or behavior changes. |
 | `.github/workflows/` | GitHub Actions workflows. | CI job structure or required checks change. |
-| `deprecated/online-dsl-forge/` | Re-export crate under the former name, a workspace of its own. | Its pinned release version or deprecation notice change. |
 | `devops/` | Release contract, crates.io index checks, and their TypeScript tests and lint plugin. | Release staging, publishing checks, or TypeScript tooling change. |
 | `CHANGELOG.md` | Release notes, one section per released version. | A change should be in the next release notes, or a release is prepared. |
 
@@ -111,9 +110,10 @@ git worktree remove --force "$release_tmp/stage"
 
 Publishing is reserved to maintainers and needs an explicit decision to
 release; permission to commit or push is not one. The published crate is
-`aluminium-dsl-forge`, plus, once, the deprecated re-export crate under the
-former name `online-dsl-forge` (see below). Both upload from GitHub Actions
-with crates.io
+`aluminium-dsl-forge`. The deprecated re-export crate under the former name,
+`online-dsl-forge` `0.4.0`, was published once by the `0.4.0` release; its
+source is no longer in the repository and it is not released again.
+The crate uploads from GitHub Actions with crates.io
 [Trusted Publishing](https://crates.io/docs/trusted-publishing): crates.io
 exchanges the workflow's OpenID Connect identity for a token that lasts
 30 minutes, and no registry token is stored in the repository.
@@ -185,10 +185,9 @@ against mistakes by maintainers, not against someone who can push tags.
   crates.io: GitHub owner `OxiBelt`, repository `aluminium-dsl-forge`,
   workflow filename `publish-crate.yml`, and environment `crates-io`. Then
   enable Trusted Publishing only.
-- The same Trusted Publishing settings on the `online-dsl-forge` crate. It is
-  already Trusted Publishing only, with a publisher that names the
-  repository's former name and the removed `release.yml`; replace that
-  publisher, or its uploads fail.
+- No Trusted Publisher on the `online-dsl-forge` crate, which stays
+  Trusted Publishing only: no workflow publishes it, so no job of this
+  repository should be able to obtain a token for it.
 
 ### First Release
 
@@ -215,33 +214,10 @@ Compare both digests with the one in the draft workflow's job summary. Run the
 same `cargo publish` command without `--dry-run`, with the token in
 `CARGO_REGISTRY_TOKEN`, then revoke the token and remove the worktree with
 `git worktree remove --force "$release_tmp/stage"`. Configure the Trusted
-Publishing settings of both crates as listed above, then publish the GitHub
+Publishing settings of the crate as listed above, then publish the GitHub
 draft: `Publish crate` finds the version in the index, checks its checksum,
-and skips its upload. If the version is that of the deprecated re-export
-crate, its `deprecated` job then uploads `online-dsl-forge` through Trusted
-Publishing. The next release exercises the OIDC upload of
-`aluminium-dsl-forge`.
-
-### Deprecated `online-dsl-forge` Crate
-
-`deprecated/online-dsl-forge/` is a crate of its own, with its own
-`[workspace]`, under the former name. It only re-exports
-`aluminium-dsl-forge`, so that code written for the old name keeps building,
-and marks itself deprecated in its description, README, and
-`[badges] maintenance`. Unlike the main crate, it keeps a fixed release
-version in Git and depends on `aluminium-dsl-forge` of that same version;
-`release_contract.ts deprecated-check` checks that shape in CI and in the
-preflight.
-
-The release whose version equals the re-export crate's version publishes it
-once: after the `publish` job of `Publish crate` has verified
-`aluminium-dsl-forge` in the index, the `deprecated` job packages the
-re-export crate from the clean tag checkout, checks that its archive locks
-that exact release from crates.io, and only then asks crates.io for a token,
-uploads it if the index does not have it yet, and checks the index checksum.
-Every other release skips the job. To point the old name at a later release,
-raise the version of both the crate and its dependency in a release pull
-request.
+and skips its upload. The next release exercises the OIDC upload of
+`aluminium-dsl-forge`. `0.4.0` was published this way.
 
 ## Commit Messages
 

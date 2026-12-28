@@ -11,7 +11,7 @@ function entry(vers: string, cksum = Digest, yanked = false): string {
 
 test('builds the sparse index URL of an allowed crate only', () => {
   Assert.equal(indexUrl('aluminium-dsl-forge'), 'https://index.crates.io/al/um/aluminium-dsl-forge')
-  Assert.equal(indexUrl('online-dsl-forge'), 'https://index.crates.io/on/li/online-dsl-forge')
+  Assert.throws(() => indexUrl('online-dsl-forge'), /unexpected crate name/)
   Assert.throws(() => indexUrl('serde'), /unexpected crate name/)
   Assert.throws(() => indexUrl('../aluminium-dsl-forge'), /unexpected crate name/)
 })
