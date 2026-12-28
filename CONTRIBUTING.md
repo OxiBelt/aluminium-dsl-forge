@@ -79,8 +79,8 @@ source contributions. Promote only minimized, reviewed reproducers through the
 explicit registry in `tests/rust/fuzz_regressions.rs`.
 
 Release automation and its tests use Node.js `26.15.0`. Lint, type checks,
-and tests use the exact pnpm version recorded in `package.json` (`12.29.0`).
-Install pnpm directly, for example with `npm install --global pnpm@12.29.0`,
+and tests use the exact pnpm version recorded in `package.json` (`12.31.0`).
+Install pnpm directly, for example with `npm install --global pnpm@12.31.0`,
 and ensure `pnpm --version` reports that version. The current Corepack
 bootstrap is incompatible with pnpm 12's native executable; CI uses the pinned
 `pnpm/setup` action. Dependency refreshes retain pnpm's 24-hour minimum
