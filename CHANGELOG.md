@@ -7,6 +7,9 @@ as the notes of its GitHub release. See
 
 ## Unreleased
 
+- Preserve exact integer and mixed integer/float ordering for runtime threshold
+  comparisons across the full `i64` range.
+
 - Enforce body-access limits and phase restrictions when consuming whole body-bearing
   ancestor objects, including custom schema paths and expression-function results.
 

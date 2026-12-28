@@ -153,6 +153,18 @@ Precedence from highest to lowest:
 integer or floating-point overflow, non-finite results, division by zero, or
 remainder by zero.
 
+### Numeric ordering
+
+The default `<`, `<=`, `>`, and `>=` operators compare two integers exactly
+across the full `i64` range. Mixed integer/float comparisons use the mathematical
+order of the integer and the stored finite `f64` value without rounding the
+integer to `f64`. Float literals and JSON exponent/fractional forms still have
+binary floating-point precision; this is not arbitrary-precision decimal math.
+
+Equality remains type-sensitive: `1 == 1.0` is `false` even though `1 <= 1.0`
+and `1 >= 1.0` are both `true`. Arithmetic conversion rules are unchanged.
+Hosts that override an operator continue to define that operator's behavior.
+
 ## Nesting Limits
 
 Parsing accepts at most 256 logical levels of parentheses, unary operators,

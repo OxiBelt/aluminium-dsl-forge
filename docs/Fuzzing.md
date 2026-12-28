@@ -66,6 +66,10 @@ is evidence for that build, not a portable limit or a globally shortest input.
 
 ### `expression_pipeline`
 
+A bounded numeric-order oracle compares arbitrary and adjacent `i64` pairs using
+Rust's native ordering, independently of the runtime comparison implementation.
+It checks all four ordering operators even when the textual payload cannot parse.
+
 Generated body-policy checks cover built-in and custom ancestors, whole-value
 consumers, and nested expression functions in both lowering modes. A denied
 profile must reject these consumers, an allowed profile must report the expected

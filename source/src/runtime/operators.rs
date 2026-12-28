@@ -1,3 +1,5 @@
+use std::cmp::Ordering;
+
 use crate::parser::{BinaryOp, SourceSpan, UnaryOp};
 use crate::value::Value;
 
@@ -84,14 +86,24 @@ pub(super) fn compare_values(
   right: Value,
   span: SourceSpan,
 ) -> Result<Value, EvalError> {
-  let result = match (&left, &right) {
-    (left, right) if left.is_number() && right.is_number() => {
-      compare_f64(number_as_f64(left), op, number_as_f64(right))
+  let order = match (&left, &right) {
+    (Value::Int(left), Value::Int(right)) => Some(left.cmp(right)),
+    (Value::Int(left), Value::Float(right)) => compare_int_float(*left, *right),
+    (Value::Float(left), Value::Int(right)) => {
+      compare_int_float(*right, *left).map(Ordering::reverse)
     }
-    (Value::String(left), Value::String(right)) => compare_order(left, op, right),
+    (Value::Float(left), Value::Float(right)) => left.partial_cmp(right),
+    (Value::String(left), Value::String(right)) => Some(left.cmp(right)),
     _ => return Err(type_error(op.as_str(), &left, &right, span)),
-  };
-  Ok(Value::Bool(result))
+  }
+  .ok_or_else(|| EvalError::new("numeric comparison requires finite values", span))?;
+  Ok(Value::Bool(match op {
+    BinaryOp::Lt => order.is_lt(),
+    BinaryOp::Le => order.is_le(),
+    BinaryOp::Gt => order.is_gt(),
+    BinaryOp::Ge => order.is_ge(),
+    _ => false,
+  }))
 }
 
 pub(super) fn type_error(op: &str, left: &Value, right: &Value, span: SourceSpan) -> EvalError {
@@ -153,24 +165,26 @@ fn int_arithmetic(
     .ok_or_else(|| EvalError::new("integer arithmetic overflowed", span))
 }
 
-fn compare_f64(left: f64, op: BinaryOp, right: f64) -> bool {
-  match op {
-    BinaryOp::Lt => left < right,
-    BinaryOp::Le => left <= right,
-    BinaryOp::Gt => left > right,
-    BinaryOp::Ge => left >= right,
-    _ => false,
+fn compare_int_float(integer: i64, float: f64) -> Option<Ordering> {
+  if !float.is_finite() {
+    return None;
   }
-}
-
-fn compare_order<T: Ord>(left: &T, op: BinaryOp, right: &T) -> bool {
-  match op {
-    BinaryOp::Lt => left < right,
-    BinaryOp::Le => left <= right,
-    BinaryOp::Gt => left > right,
-    BinaryOp::Ge => left >= right,
-    _ => false,
+  // 2^63 is exact in f64; i64::MAX rounds up to this exclusive bound.
+  // Guard the range before converting, so a saturating cast cannot hide it.
+  const I64_UPPER_EXCLUSIVE: f64 = 9_223_372_036_854_775_808.0;
+  if float >= I64_UPPER_EXCLUSIVE {
+    return Some(Ordering::Less);
   }
+  if float < -I64_UPPER_EXCLUSIVE {
+    return Some(Ordering::Greater);
+  }
+  let truncated = float.trunc();
+  let order = integer.cmp(&(truncated as i64));
+  if order != Ordering::Equal {
+    return Some(order);
+  }
+  // The integer equals the exact integral part; only the fraction can differ.
+  truncated.partial_cmp(&float)
 }
 
 fn number_as_f64(value: &Value) -> f64 {

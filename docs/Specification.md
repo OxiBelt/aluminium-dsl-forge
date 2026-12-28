@@ -375,6 +375,14 @@ receiver. The projection multiplies the candidate bytes by the sum of each
 pattern's source bytes plus one, so both candidate volume and pattern-set
 complexity consume the cumulative work budget.
 
+Default numeric ordering (`<`, `<=`, `>`, `>=`) preserves exact `i64` order.
+Mixed integer/float comparisons order the integer against the stored finite
+`f64` value without first converting the integer to a float, including at the
+`i64` bounds and for fractional or signed-zero float values. Float/float and
+string ordering retain their existing semantics. Equality remains variant-sensitive
+and arithmetic retains its existing promotion rules. Host operator overrides
+continue to take precedence over default dispatch.
+
 Runtime values are JSON-compatible: null, booleans, integers, finite floats,
 strings, arrays, and objects. Floating arithmetic and handler results that
 produce infinity or NaN fail admission instead of becoming JSON `null`. Direct
