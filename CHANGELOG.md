@@ -7,11 +7,18 @@ as the notes of its GitHub release. See
 
 ## Unreleased
 
-- Preserve exact integer and mixed integer/float ordering for runtime threshold
-  comparisons across the full `i64` range.
-
-- Enforce body-access limits and phase restrictions when consuming whole body-bearing
-  ancestor objects, including custom schema paths and expression-function results.
+- Isolate expression function parameters in `CallFrame` mode. Nested functions
+  see their own parameters and host globals. Pass caller parameters explicitly
+  to functions that need them.
+- Parse nested expressions using bounded explicit frames. The existing
+  256-level nesting limit still reports `parse recursion depth limit exceeded`.
+  The AST depth limit can apply sooner.
+- Enforce body-access limits and phase restrictions when consuming whole
+  ancestor objects of body fields, including paths declared in custom schemas
+  and objects returned by expression functions.
+- Preserve exact integer and mixed integer/float ordering across the full
+  `i64` range in the default comparison operators. Equality remains
+  type-sensitive.
 
 ## 0.4.0
 
