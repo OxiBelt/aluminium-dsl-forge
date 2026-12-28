@@ -140,7 +140,8 @@ impl Analyzer {
       return Err(DiagnosticReport::new(state.diagnostics));
     }
     let mut analysis = state.analyze_expression(expression, 0);
-    state.merge_body_access_for_exposed_origin(&mut analysis.body_need, analysis.origin);
+    analysis.body_need = state.body_need_for_consumed_analysis(&analysis);
+    state.validate_body_need_phase(analysis.body_need, expression.span);
     state.validate_program_bounds(&analysis, expression.span);
 
     if state.diagnostics.is_empty() {
@@ -359,8 +360,7 @@ impl<'a> AnalyzeState<'a> {
       .iter()
       .map(|item| {
         let analysis = self.analyze_expression(item, depth + 1);
-        body_need = body_need
-          .merge(self.body_need_for_consumed_analysis(analysis.body_need, analysis.origin));
+        body_need = body_need.merge(self.body_need_for_consumed_analysis(&analysis));
         mitigation_payload |= analysis.mitigation_payload;
         nodes = nodes.saturating_add(analysis.nodes);
         cost = cost.saturating_add(analysis.cost);
@@ -495,8 +495,7 @@ impl<'a> AnalyzeState<'a> {
       self.validate_regex_args(capability, args, span);
     }
     let args_analysis = self.analyze_args(args, depth);
-    let receiver_body_need =
-      self.body_need_for_consumed_analysis(receiver.body_need, receiver.origin);
+    let receiver_body_need = self.body_need_for_consumed_analysis(&receiver);
     let mut body_need = receiver_body_need.merge(args_analysis.consumed_body_need);
     let mitigation_payload = receiver.mitigation_payload || args_analysis.mitigation_payload;
     if let Some(capability) = capability {
@@ -553,7 +552,7 @@ impl<'a> AnalyzeState<'a> {
     self.validate_capability(&capability, span);
     self.require_capability(&capability);
     let ticket = capability.ticket();
-    let body_need = self.body_need_for_consumed_analysis(expr.body_need, expr.origin);
+    let body_need = self.body_need_for_consumed_analysis(&expr);
     ExprAnalysis::new(
       VerifiedExpression::new(
         VerifiedExprKind::Unary {
@@ -590,8 +589,8 @@ impl<'a> AnalyzeState<'a> {
     self.validate_capability(&capability, span);
     self.require_capability(&capability);
     let ticket = capability.ticket();
-    let left_body_need = self.body_need_for_consumed_analysis(left.body_need, left.origin);
-    let right_body_need = self.body_need_for_consumed_analysis(right.body_need, right.origin);
+    let left_body_need = self.body_need_for_consumed_analysis(&left);
+    let right_body_need = self.body_need_for_consumed_analysis(&right);
     ExprAnalysis::new(
       VerifiedExpression::new(
         VerifiedExprKind::Binary {
@@ -631,8 +630,8 @@ impl<'a> AnalyzeState<'a> {
         let analysis = self.analyze_expression(arg, depth + 1);
         let binding = LocalBinding::from_analysis(&analysis);
         body_need = body_need.merge(analysis.body_need);
-        consumed_body_need = consumed_body_need
-          .merge(self.body_need_for_consumed_analysis(analysis.body_need, analysis.origin));
+        consumed_body_need =
+          consumed_body_need.merge(self.body_need_for_consumed_analysis(&analysis));
         mitigation_payload |= analysis.mitigation_payload;
         nodes = nodes.saturating_add(analysis.nodes);
         cost = cost.saturating_add(analysis.cost);
