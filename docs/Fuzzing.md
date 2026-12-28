@@ -66,6 +66,12 @@ is evidence for that build, not a portable limit or a globally shortest input.
 
 ### `expression_pipeline`
 
+Generated body-policy checks cover built-in and custom ancestors, whole-value
+consumers, and nested expression functions in both lowering modes. A denied
+profile must reject these consumers, an allowed profile must report the expected
+body target, and a safe member selection must remain body-free. These checks run
+even when the arbitrary textual payload cannot parse.
+
 The first seven bytes select semantic profiles, compile options, and bounded
 evaluation limits. The remaining expression can be followed by
 `---BINDINGS---` and a JSON bindings value. The target covers generic compile

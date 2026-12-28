@@ -267,6 +267,24 @@ AST, call-depth, and static-cost budgets. Hosts that need stricter admission can
 derive from it with `with_regex_policy(RegexPolicy::LiteralOnlyPrecompiled)`,
 `deny_body_access()`, or `with_body_access_limit(...)`.
 
+Body limits and phase restrictions also apply when an entire ancestor object is
+returned, placed in an array, compared, or passed to an opaque host function,
+method, or operator. Consuming `Request`, `Request.Http`, `Response`,
+`Response.Http`, or `Stream` requires payload access for that target. For
+schema-declared paths, consuming a parent merges the strongest access of all
+registered descendants independently for each body target. The public
+`body_access_for_path` query remains an exact-path lookup.
+
+Member selection alone does not consume the whole receiver: `Request.Http.Path`
+remains body-free and `Request.Body.Size` retains `SizeOnly` access. Expression
+functions preserve origin and path information in both `Inline` and `CallFrame`
+modes, so `identity(Request).Http.Path` can select a safe field, whereas returning
+`identity(Request)` requires body access. In WAF phases, a consumed request-body subtree is
+unavailable in stream phase, response-body subtrees require response phase, and
+stream-payload subtrees require stream phase, including custom schema paths.
+Hosts must register custom body paths and supply bindings consistent with their
+schema; this analysis does not redact runtime values or discover undeclared data.
+
 `RegexAdmissionLimits::default()` admits at most 256 unique `(flavor, pattern)`
 pairs and 1 MiB of aggregate pattern source. Each compilation uses a 256 KiB
 `RegexBuilder` approximate size limit before cache retention, giving the default

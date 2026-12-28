@@ -4,7 +4,7 @@ use crate::parser::preflight::drain_ast_iteratively;
 use crate::parser::{AstExpression, BinaryOp, Diagnostic, SourceSpan, UnaryOp};
 use serde::{Deserialize, Serialize};
 
-use crate::sema::profile::{BodyAccess, BodyTarget, Phase};
+use crate::sema::profile::{BodyAccess, BodyNeedSummary, BodyTarget, Phase};
 
 mod expression_limits;
 mod integrity;
@@ -642,6 +642,16 @@ impl RuntimeSchema {
       .iter()
       .find(|rule| rule.path == path)
       .map(|rule| (rule.target, rule.access))
+  }
+
+  pub(crate) fn body_need_for_subtree(&self, path: &[String]) -> BodyNeedSummary {
+    let mut need = BodyNeedSummary::none();
+    for rule in &self.body_paths {
+      if rule.path.starts_with(path) {
+        need.merge_target(rule.target, rule.access);
+      }
+    }
+    need
   }
 
   pub fn expression_function(&self, name: &str) -> Option<&ExpressionFunction> {

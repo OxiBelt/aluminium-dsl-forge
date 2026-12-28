@@ -5,6 +5,11 @@ after its version, `## X.Y.Z` or `## X.Y.Z-alpha.N`, `-beta.N`, or `-rc.N`,
 as the notes of its GitHub release. See
 [Crates.io Releases](CONTRIBUTING.md#cratesio-releases).
 
+## Unreleased
+
+- Enforce body-access limits and phase restrictions when consuming whole body-bearing
+  ancestor objects, including custom schema paths and expression-function results.
+
 ## 0.4.0
 
 - Renamed the crate from `online-dsl-forge` to `aluminium-dsl-forge`. Replace

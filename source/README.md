@@ -171,3 +171,13 @@ cargo run --manifest-path source/Cargo.toml --bin aluminium-dsl-forgectl -- \
 - [Technical specification](https://github.com/OxiBelt/aluminium-dsl-forge/blob/main/docs/Specification.md)
 - [Expression reference](https://github.com/OxiBelt/aluminium-dsl-forge/blob/main/docs/Expression.md)
 - [Contributing guide](https://github.com/OxiBelt/aluminium-dsl-forge/blob/main/CONTRIBUTING.md)
+
+### Body access through objects
+
+Body policies cover whole ancestor values as well as direct payload fields.
+Returning or consuming `Request` or `Request.Http` requires request payload
+access. Custom body paths also protect their ancestors. Safe member selection
+such as `Request.Http.Path` remains body-free, including through expression
+functions; `Request.Body.Size` keeps its size-only requirement. Phase restrictions
+apply to the resulting body needs. Hosts must describe custom payload locations
+in the runtime schema.

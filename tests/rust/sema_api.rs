@@ -1,3 +1,5 @@
+mod body_access;
+
 use std::collections::BTreeMap;
 
 use aluminium_dsl_forge::sema::{

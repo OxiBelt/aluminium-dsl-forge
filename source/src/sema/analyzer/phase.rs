@@ -1,11 +1,44 @@
 use crate::parser::{Diagnostic, SourceSpan};
-use crate::sema::profile::Phase;
+use crate::sema::profile::{BodyAccess, BodyNeedSummary, Phase};
 use crate::sema::schema::CapabilityMeta;
 
 use super::AnalyzeState;
 use super::support::{ObjectOrigin, capability_kind_label};
 
 impl<'a> AnalyzeState<'a> {
+  pub(super) fn validate_body_need_phase(&mut self, need: BodyNeedSummary, span: SourceSpan) {
+    // Keep existing, more precise diagnostics for already-invalid expressions.
+    if !self.diagnostics.is_empty() {
+      return;
+    }
+    let Some(phase) = self.analyzer.profile.active_phase() else {
+      return;
+    };
+    if phase == Phase::Generic {
+      return;
+    }
+    // Check the consumed summary, including schema-declared aliases. Deferring
+    // this check lets transparent functions select safe fields from ancestors.
+    for (unavailable, message) in [
+      (
+        phase == Phase::Stream && need.request != BodyAccess::None,
+        "Request.Body is unavailable in stream phase",
+      ),
+      (
+        phase != Phase::Response && need.response != BodyAccess::None,
+        "response body is available only in response phase",
+      ),
+      (
+        phase != Phase::Stream && need.stream != BodyAccess::None,
+        "stream payload is available only in stream phase",
+      ),
+    ] {
+      if unavailable {
+        self.diagnostics.push(Diagnostic::new(message, span));
+      }
+    }
+  }
+
   pub(super) fn validate_variable_phase(&mut self, name: &str, span: SourceSpan) {
     let Some(phase) = self.analyzer.profile.active_phase() else {
       return;
